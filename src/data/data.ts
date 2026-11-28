@@ -70,7 +70,6 @@ import prodPeachColvea from "@/assets/products/prod-peach-colvea.jpg";
 import prodGreenJar from "@/assets/products/prod-green-jar.jpg";
 
 // Promo & Featured Banners Assets
-import bannerAugust from "@/assets/banners/banner-august-deals.jpg";
 import featGreen from "@/assets/banners/feat-green.jpg";
 import featCenter from "@/assets/banners/feat-center.jpg";
 import featDenim from "@/assets/banners/feat-denim.jpg";
@@ -4492,21 +4491,8 @@ export const CUSTOMER_REVIEWS_DATA: CustomerReviewItem[] = [
 ];
 
 // ============================================================================
-// 9. SHOP PAGE BANNERS & SIDEBAR BRANDS DATA
+// 9. SIDEBAR BRANDS DATA
 // ============================================================================
-export interface ShopBannerItem {
-  id: number;
-  image: string;
-  alt: string;
-}
-
-export const SHOP_BANNERS: ShopBannerItem[] = [
-  { id: 1, image: bannerAugust, alt: "August Beauty Deals" },
-  { id: 2, image: skincareBanner, alt: "Skincare Essentials" },
-  { id: 3, image: makeupBanner, alt: "Luxury Makeup Collection" },
-  { id: 4, image: pujaBanner, alt: "Festive Exclusive Offers" },
-];
-
 export interface SidebarBrandItem {
   id: string;
   name: string;

@@ -26,7 +26,8 @@ export interface StoreProduct {
   jewelryMaterials?: Array<Record<string, unknown>>; gemstones?: Array<Record<string, unknown>>;
   reviewSummary: { averageRating: number; reviewCount: number; distribution?: Record<string, number> };
 }
-export interface StoreReview { id: string; rating: number; title?: string | null; comment: string; isVerifiedPurchase: boolean; createdAt: string; user: { name?: string | null } }
+export interface StoreReview { id: string; rating: number; title?: string | null; comment: string; isVerifiedPurchase: boolean; createdAt: string; user: { name?: string | null; avatar?: string | null } }
+export interface RecentStoreReview extends StoreReview { product: { name: string; slug: string } }
 export interface PromoBar { headline: string; offerText: string | null; deliveryText: string | null; isActive: boolean; startsAt: string | null; endsAt: string | null }
 export interface DeliveryConfig { freeDeliveryThreshold: number; deliveryFees: { inside: number; outside: number } }
 export interface SavedAddress {
@@ -82,6 +83,9 @@ export const storefrontApi = baseApi.injectEndpoints({
     getProductReviews: build.query<ApiPage<StoreReview>, { productId: string; page?: number; limit?: number }>({
       query: ({ productId, ...params }) => ({ url: `/products/${productId}/reviews`, params }), providesTags: (_result, _error, arg) => [{ type: "Reviews", id: arg.productId }],
     }),
+    getRecentProductReviews: build.query<Envelope<RecentStoreReview[]>, void>({
+      query: () => "/products/reviews/recent", providesTags: ["Reviews"],
+    }),
     createProductReview: build.mutation<Envelope<StoreReview>, { productId: string; rating: number; title?: string; comment: string }>({
       query: ({ productId, ...body }) => ({ url: `/products/${productId}/reviews`, method: "POST", body }), invalidatesTags: (_result, _error, arg) => [{ type: "Reviews", id: arg.productId }, { type: "Products", id: arg.productId }],
     }),
@@ -134,7 +138,7 @@ export const storefrontApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
+export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
 
 export function mapStoreProductToUi(product: StoreProduct): Product {
   const primaryMedia = product.media?.find((media) => media.isPrimary) || product.media?.[0];

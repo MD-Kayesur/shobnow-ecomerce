@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { useGetPromoCarouselBannersQuery } from "@/redux/features/promoCarousel/promoCarouselApi";
 import { getImageUrl } from "@/utils/imageUrl";
 
-export default function PromoCarouselBanner() {
+type PromoCarouselPlacement = "homepage" | "shop";
+
+export default function PromoCarouselBanner({ placement = "homepage" }: { placement?: PromoCarouselPlacement }) {
   const { data, isLoading } = useGetPromoCarouselBannersQuery();
   const banners = data?.data || [];
   const [activeIndex, setActiveIndex] = useState(0);
@@ -24,26 +26,26 @@ export default function PromoCarouselBanner() {
   const banner = banners[activeIndex];
 
   return (
-    <section aria-label="Promotional banners" className="w-full bg-[#FFFCFE] dark:bg-[#090D14] py-6 sm:py-8">
-      <div className="mx-auto max-w-[1296px] px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl bg-pink-50 shadow-sm">
+    <section aria-label="Promotional banners" className={`w-full dark:bg-[#090D14] ${placement === "shop" ? "bg-[#FDFBF9] pt-6 pb-4 sm:pt-8" : "bg-[#FFFCFE] py-6 sm:py-8"}`}>
+      <div className={`mx-auto px-4 sm:px-8 ${placement === "shop" ? "max-w-[1360px]" : "max-w-[1296px] sm:px-6 lg:px-8"}`}>
+        <div className={`relative overflow-hidden bg-pink-50 shadow-sm ${placement === "shop" ? "h-[180px] rounded-[24px] sm:h-[234px]" : "rounded-2xl"}`}>
           <Link
             to={banner.targetUrl || "/shop"}
             aria-label={banner.title || "Shop this promotion"}
-            className="group block aspect-[5.55/1] min-h-[130px] sm:min-h-[180px] lg:min-h-[234px]"
+            className={`group block aspect-[5.55/1] min-h-[130px] ${placement === "shop" ? "h-full sm:min-h-[180px] lg:min-h-[234px]" : "sm:min-h-[180px] lg:min-h-[234px]"}`}
           >
             <img
               key={banner.id}
               src={getImageUrl(banner.image)}
               alt={banner.title || "Promotional banner"}
               className="h-full w-full object-cover object-center transition-opacity duration-300"
-              loading="lazy"
+              loading={placement === "shop" ? "eager" : "lazy"}
             />
-            <div className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center ${banner.position === 1 ? "text-white" : "text-[#171b4b]"}`}>
-              <span className={`text-[10px] font-bold uppercase tracking-[.18em] sm:text-xs ${banner.position === 1 ? "text-pink-100" : "text-primary"}`}>Shop Now Studio</span>
+            {(placement === "homepage" || banner.title || banner.subtitle) && <div className={`pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center ${banner.position === 1 ? "text-white" : "text-[#171b4b]"}`}>
+              {placement === "homepage" && <span className={`text-[10px] font-bold uppercase tracking-[.18em] sm:text-xs ${banner.position === 1 ? "text-pink-100" : "text-primary"}`}>Shop Now Studio</span>}
               {banner.title && <span className="mt-1 text-base font-extrabold leading-tight drop-shadow-sm sm:text-2xl lg:text-3xl">{banner.title}</span>}
               {banner.subtitle && <span className="mt-1 max-w-[90%] text-[11px] font-medium leading-snug drop-shadow-sm sm:text-sm lg:text-base">{banner.subtitle}</span>}
-            </div>
+            </div>}
           </Link>
           {banners.length > 1 && (
             <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2" role="tablist" aria-label="Choose promotion">
@@ -55,7 +57,7 @@ export default function PromoCarouselBanner() {
                   aria-selected={index === activeIndex}
                   aria-label={`Show promotion ${index + 1}`}
                   onClick={() => setActiveIndex(index)}
-                  className={`h-2.5 rounded-full transition-all ${index === activeIndex ? "w-7 bg-white shadow" : "w-2.5 bg-white/65 hover:bg-white"}`}
+                  className={`h-2.5 rounded-full transition-all ${index === activeIndex ? "w-7 bg-white shadow" : placement === "shop" ? "w-2.5 bg-[#272A31]/60 hover:bg-[#272A31]/90" : "w-2.5 bg-white/65 hover:bg-white"}`}
                 />
               ))}
             </div>

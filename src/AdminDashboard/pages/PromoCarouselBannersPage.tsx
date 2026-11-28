@@ -133,9 +133,9 @@ export default function PromoCarouselBannersPage() {
     <main className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Independent homepage placement</p>
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Homepage &amp; Shop placement</p>
           <h1 className="mt-1 text-3xl font-extrabold text-[#171b4b]">Promotional Carousel</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage up to four scheduled wide campaign slides for this separate homepage slot.</p>
+          <p className="mt-1 text-sm text-slate-500">Manage up to four scheduled wide campaign slides shown on the homepage and Shop page.</p>
         </div>
         <button type="button" onClick={startCreate} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-primary-hover">
           <Plus className="h-4 w-4" /> Add slide
@@ -144,12 +144,12 @@ export default function PromoCarouselBannersPage() {
 
       <section className="grid gap-3 sm:grid-cols-3">
         <Summary label="Slides" value={data?.meta.total ?? 0} />
-        <Summary label="Active on this page" value={activeCount} />
+        <Summary label="Active slides" value={activeCount} />
         <Summary label="Available positions" value={Math.max(0, 4 - activeCount)} />
       </section>
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-        <p className="text-sm text-slate-600">This carousel has its own API, database records, uploads, and admin controls.</p>
+        <p className="text-sm text-slate-600">Active scheduled slides are shared by the homepage promo area and the Shop page banner.</p>
         <div className="flex items-center gap-2">
           <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as PromoCarouselStatus | "ALL"); setPage(1); }} className="rounded-xl border border-pink-100 bg-white px-3 py-2 text-sm text-slate-700">
             <option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="DRAFT">Draft</option>
@@ -169,7 +169,7 @@ export default function PromoCarouselBannersPage() {
       ) : banners.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-pink-200 bg-white py-16 text-center">
           <p className="font-semibold text-slate-700">No promotional slides yet</p>
-          <p className="mt-1 text-sm text-slate-500">Add the first wide banner to make it appear in the homepage slot.</p>
+          <p className="mt-1 text-sm text-slate-500">Add a wide banner to show it on the homepage and the top of the Shop page.</p>
         </div>
       ) : (
         <section className="grid gap-4 xl:grid-cols-2">
@@ -203,7 +203,7 @@ export default function PromoCarouselBannersPage() {
       {(isCreating || editing) && (
         <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeForm(); }}>
           <form onSubmit={(event) => void save(event)} className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-pink-100 bg-white shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-pink-100 bg-white px-5 py-4"><div><h2 className="text-lg font-bold text-[#171b4b]">{editing ? "Edit promotional slide" : "Create promotional slide"}</h2><p className="text-xs text-slate-500">This slide is managed separately from homepage banners.</p></div><button type="button" onClick={closeForm} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close"><X className="h-4 w-4" /></button></div>
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-pink-100 bg-white px-5 py-4"><div><h2 className="text-lg font-bold text-[#171b4b]">{editing ? "Edit promotional slide" : "Create promotional slide"}</h2><p className="text-xs text-slate-500">This slide appears on the homepage and Shop page.</p></div><button type="button" onClick={closeForm} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close"><X className="h-4 w-4" /></button></div>
             <div className="grid gap-4 p-5 sm:grid-cols-2">
               <Field label="Title"><input value={form.title || ""} onChange={(event) => setField("title", event.target.value)} maxLength={150} className="promo-banner-input" /></Field>
               <Field label="Subtitle"><input value={form.subtitle || ""} onChange={(event) => setField("subtitle", event.target.value)} maxLength={300} className="promo-banner-input" /></Field>

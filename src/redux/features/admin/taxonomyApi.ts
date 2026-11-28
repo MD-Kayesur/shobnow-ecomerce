@@ -140,6 +140,10 @@ export const taxonomyApi = baseApi.injectEndpoints({
       query: ({ id, changes }) => ({ url: `/admin/sub-categories/${id}`, method: "PATCH", body: subcategoryFormData(changes) }),
       invalidatesTags: [{ type: "Taxonomy", id: "SUBCATEGORIES" }, { type: "Taxonomy", id: "CATEGORIES" }],
     }),
+    permanentlyDeleteSubcategory: build.mutation<unknown, string>({
+      query: (id) => ({ url: `/admin/sub-categories/${id}`, method: "DELETE" }),
+      invalidatesTags: [{ type: "Taxonomy", id: "SUBCATEGORIES" }, { type: "Taxonomy", id: "CATEGORIES" }],
+    }),
     createBrand: build.mutation<unknown, BrandInput>({
       query: (input) => ({ url: "/admin/brands", method: "POST", body: brandFormData(input) }),
       invalidatesTags: [{ type: "Taxonomy", id: "BRANDS" }],
@@ -160,6 +164,7 @@ export const {
   usePermanentlyDeleteCategoryMutation,
   useCreateSubcategoryMutation,
   useUpdateSubcategoryMutation,
+  usePermanentlyDeleteSubcategoryMutation,
   useCreateBrandMutation,
   useUpdateBrandMutation,
 } = taxonomyApi;
