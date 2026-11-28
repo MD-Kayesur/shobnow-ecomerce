@@ -1,6 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useGetHomepageBannersQuery } from "@/redux/features/banner/bannerApi";
 import { getImageUrl } from "@/utils/imageUrl";
 
@@ -19,6 +18,16 @@ export const Hero: React.FC = () => {
   const secBanner4 = secondaryBanners.find((b) => b.position === 4) || secondaryBanners[3];
 
   const totalPrimaryDots = primaryBanners.length;
+
+  useEffect(() => {
+    if (totalPrimaryDots < 2) return;
+
+    const timer = window.setInterval(() => {
+      setActiveDot((current) => (current + 1) % totalPrimaryDots);
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [totalPrimaryDots]);
 
   if (!isLoading && banners.length === 0) {
     return (
@@ -78,50 +87,20 @@ export const Hero: React.FC = () => {
                 )}
               </div>
 
-              {/* Slide Navigation Arrows and Pagination Dots */}
+              {/* Automatic slide indicator */}
               {totalPrimaryDots > 1 && (
-                <div className="flex items-center justify-between pb-1 pt-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setActiveDot((prev) => (prev > 0 ? prev - 1 : totalPrimaryDots - 1));
-                    }}
-                    className="w-8 h-8 rounded-full bg-[#C9005B] hover:bg-[#A8004C] text-white flex items-center justify-center shadow-md transition-all cursor-pointer active:scale-90"
-                    aria-label="Previous slide"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    {Array.from({ length: totalPrimaryDots }).map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setActiveDot(idx)}
-                        className={`transition-all duration-300 rounded-full cursor-pointer ${
-                          activeDot === idx
-                            ? "w-7 h-2 bg-[#C9005B] shadow-xs"
-                            : "w-2 h-2 bg-white/50 hover:bg-white/80"
-                        }`}
-                        aria-label={`Go to slide ${idx + 1}`}
-                      />
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setActiveDot((prev) => (prev < totalPrimaryDots - 1 ? prev + 1 : 0));
-                    }}
-                    className="w-8 h-8 rounded-full bg-[#C9005B] hover:bg-[#A8004C] text-white flex items-center justify-center shadow-md transition-all cursor-pointer active:scale-90"
-                    aria-label="Next slide"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
+                <div className="flex items-center justify-center gap-2 pb-1 pt-2" role="img" aria-label={`Slide ${activeDot + 1} of ${totalPrimaryDots}`}>
+                  {Array.from({ length: totalPrimaryDots }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`transition-all duration-300 rounded-full ${
+                        activeDot === idx
+                          ? "w-7 h-2 bg-[#C9005B] shadow-xs"
+                          : "w-2 h-2 bg-white/50"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ))}
                 </div>
               )}
             </div>
