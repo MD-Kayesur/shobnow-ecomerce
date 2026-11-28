@@ -12,16 +12,23 @@ import NewsletterVIP from "@/components/Home/LandingPage/NewsletterVIP";
 import ProductQuickViewModal from "@/components/Shop/ProductQuickViewModal";
 import { Product } from "@/data/shopData";
 import { toast } from "sonner";
-import { useAddWishlistItemMutation, useGetWishlistQuery, useRemoveWishlistItemMutation } from "@/redux/features/storefront/storefrontApi";
+import { useAddWishlistItemMutation, useGetStoreFilterOptionsQuery, useGetWishlistQuery, useRemoveWishlistItemMutation } from "@/redux/features/storefront/storefrontApi";
 import { useAppSelector } from "@/redux/hooks/redux-hook";
 
 const Home = () => {
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
   const user = useAppSelector((state) => state.auth.user);
+  const { data: storeOptions } = useGetStoreFilterOptionsQuery();
   const { data: wishlistResponse } = useGetWishlistQuery(undefined, { skip: !user });
   const [addWishlist] = useAddWishlistItemMutation();
   const [removeWishlist] = useRemoveWishlistItemMutation();
+  const categoryPriority = ["jewelry", "cosmetics"];
+  const landingCategories = [...(storeOptions?.data?.categories ?? [])].sort((a, b) => {
+    const aPriority = categoryPriority.indexOf(a.slug);
+    const bPriority = categoryPriority.indexOf(b.slug);
+    return (aPriority < 0 ? categoryPriority.length : aPriority) - (bPriority < 0 ? categoryPriority.length : bPriority);
+  });
 
   useEffect(() => {
     if (user) setWishlist(Object.fromEntries((wishlistResponse?.data || []).map((entry) => [entry.product.id, true])));
@@ -47,11 +54,14 @@ const Home = () => {
       {/* 2. Brand Capsule Marquee directly beneath Hero (Figma) */}
       <BrandMarquee />
 
-      {/* 3. Section 1: Jewellery & Accessories Category Stadium Pills (Figma: top: 1056, height: 998, #FDFDFD) */}
-      <BrandCategories title="Jewellery & Accessories" />
-
-      {/* 4. Section 2: Beauty & Personal Care Category Stadium Pills (Figma: top: 2054, height: 998, #FDFDFD) */}
-      <BrandCategories title="Beauty & Personal Care" className="border-t border-[#F6E7ED]" />
+      {/* Homepage category capsule sections follow the active storefront taxonomy. */}
+      {landingCategories.map((category, index) => (
+        <BrandCategories
+          key={category.id}
+          title={category.name}
+          className={index > 0 ? "border-t border-[#F6E7ED]" : ""}
+        />
+      ))}
 
       {/* 5. Section 3: New Arrival 5-Col x 2-Row Product Grid + See All (Figma: top: 3052, height: 1171, white) */}
       <NewArrivalsSection
