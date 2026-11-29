@@ -43,7 +43,7 @@ export type OrderRequest = {
   items: Array<{ productId: string; variantId?: string; quantity: number }>;
   recipientName: string; recipientPhone: string; recipientEmail?: string;
   addressLine: string; city: string; area?: string; postalCode?: string;
-  customerNote?: string; couponCode?: string; paymentMethod: "CALL_CONFIRMATION";
+  customerNote?: string; couponCode?: string; paymentMethod: "CALL_CONFIRMATION" | "BKASH" | "NAGAD" | "ROCKET" | "BANK_TRANSFER";
 };
 export interface CustomerOrder { id: string; orderNumber: string; status: string; total: string | number; recipientName: string; recipientPhone: string }
 export interface MyOrderSummary {
@@ -52,6 +52,7 @@ export interface MyOrderSummary {
   items: Array<{ productName: string; variantName?: string | null; quantity: number; unitPrice: string | number; lineTotal: string | number }>;
 }
 export interface CouponValidation { code: string; name: string; discountType: "PERCENT" | "FIXED"; discountValue: number | string; subtotal: number; discountAmount: number; totalAfterDiscount: number }
+export interface StorePaymentMethod { method: "CALL_CONFIRMATION" | "BKASH" | "NAGAD" | "ROCKET" | "BANK_TRANSFER"; methodName: string; destination: string | null }
 export interface SupportRequestInput { name: string; email: string; phone?: string; orderId?: string; subject: string; message: string }
 
 export const storefrontApi = baseApi.injectEndpoints({
@@ -64,6 +65,9 @@ export const storefrontApi = baseApi.injectEndpoints({
     }),
     getDeliveryConfig: build.query<Envelope<DeliveryConfig>, void>({
       query: () => "/shipping/config",
+    }),
+    getPaymentMethods: build.query<Envelope<StorePaymentMethod[]>, void>({
+      query: () => "/orders/payment-methods",
     }),
     getSavedAddresses: build.query<Envelope<SavedAddress[]>, void>({
       query: () => "/auth/me/addresses", providesTags: ["SavedAddresses"],
@@ -138,7 +142,7 @@ export const storefrontApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
+export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
 
 export function mapStoreProductToUi(product: StoreProduct): Product {
   const primaryMedia = product.media?.find((media) => media.isPrimary) || product.media?.[0];
