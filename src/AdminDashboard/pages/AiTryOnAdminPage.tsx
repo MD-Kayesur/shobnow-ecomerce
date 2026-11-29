@@ -6,7 +6,7 @@ import { useGetAdminProductsQuery, useGetAdminProductVariantsQuery } from "@/red
 
 const CATEGORIES = [
   ["EARRING", "Earrings"], ["RING", "Rings"], ["NECKLACE", "Necklaces"],
-  ["PENDANT", "Pendants"], ["BRACELET", "Bracelets"], ["WATCH", "Watches"],
+  ["PENDANT", "Pendants"], ["BRACELET", "Bracelets"], ["ANKLET", "Anklets"], ["WATCH", "Watches"],
 ] as const;
 const numberFormat = (value: number) => new Intl.NumberFormat("en-BD").format(value);
 
