@@ -3,8 +3,8 @@ import { getImageUrl } from "@/utils/imageUrl";
 import { Product } from "@/data/shopData";
 
 export interface StoreCategory {
-  id: string; name: string; slug: string; image?: string | null; _count: { products: number };
-  subCategories: Array<{ id: string; name: string; slug: string; image?: string | null; _count: { products: number } }>;
+  id: string; name: string; slug: string; image?: string | null; sortOrder?: number; _count: { products: number; subCategories?: number };
+  subCategories: Array<{ id: string; name: string; slug: string; image?: string | null; sortOrder?: number; _count: { products: number } }>;
 }
 export interface StoreBrand {
   id: string;
@@ -15,6 +15,8 @@ export interface StoreBrand {
   website?: string | null;
   description?: string | null;
   verificationStatus?: string | null;
+  createdAt?: string;
+  categories?: Array<{ id: string; name: string; slug: string }>;
   _count: { products: number };
 }
 export interface StoreProduct {
@@ -88,6 +90,9 @@ export const storefrontApi = baseApi.injectEndpoints({
     getStoreFilterOptions: build.query<Envelope<{ categories: StoreCategory[]; brands: StoreBrand[]; priceRange: { min: number; max: number } }>, void>({
       query: () => "/products/filter-options", providesTags: ["Taxonomy"],
     }),
+    getStoreCategories: build.query<Envelope<StoreCategory[]>, void>({
+      query: () => "/categories", providesTags: ["Taxonomy"],
+    }),
     getStoreBrands: build.query<Envelope<StoreBrand[]>, void>({
       query: () => "/brands", providesTags: ["Products"],
     }),
@@ -155,7 +160,7 @@ export const storefrontApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreBrandsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
+export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreCategoriesQuery, useGetStoreBrandsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
 
 export function mapStoreProductToUi(product: StoreProduct): Product {
   const primaryMedia = product.media?.find((media) => media.isPrimary) || product.media?.[0];
