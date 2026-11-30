@@ -20,7 +20,7 @@ import {
   selectCartTotalCount,
 } from "@/redux/features/cart/cartSlice";
 import { NAV_SUB_ITEMS as subNavItems } from "@/data/shopData";
-import { useGetPromoBarQuery } from "@/redux/features/storefront/storefrontApi";
+import { useGetPromoBarQuery, useGetStoreFilterOptionsQuery, StoreCategory } from "@/redux/features/storefront/storefrontApi";
 import shobNowLogo from "@/assets/Logo/shobnow-logo.png";
 import CategoriesModal from "./CategoriesModal";
 
@@ -36,8 +36,11 @@ const NavBar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [mobileMenuTab, setMobileMenuTab] = useState<"ROUTES" | "CATEGORIES">("ROUTES");
   const { data: promoResponse } = useGetPromoBarQuery(undefined, { pollingInterval: 30_000 });
   const promoBar = promoResponse?.data;
+  const { data: filterResponse } = useGetStoreFilterOptionsQuery();
+  const apiCategories = filterResponse?.data?.categories || [];
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -97,21 +100,22 @@ const NavBar: React.FC = () => {
 
   const desktopLinks = [
     { label: "Shop", path: "/shop" },
-    { label: "Offers", path: "/shop?filter=featured", featured: true },
+    { label: "Categories", path: "/categories" },
     { label: "Brands", path: "/brands" },
+    { label: "Offers", path: "/shop?filter=featured", featured: true },
   ];
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white font-inter text-[#111827] shadow-[0_2px_12px_rgba(35,20,40,0.07)]">
-      {isPromoVisible && promoBar && <div className="min-h-[34px] bg-gradient-to-r from-[#f44b9a] via-[#d60060] to-[#970044] px-3 text-white sm:px-6">
-        <div className="mx-auto flex min-h-[36px] max-w-[1440px] items-center justify-between gap-2 text-[10px] font-semibold sm:gap-3 sm:text-xs">
-          <div className="flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap sm:gap-2">
+      {isPromoVisible && promoBar && <div className="min-h-[34px] overflow-hidden bg-gradient-to-r from-[#f44b9a] via-[#d60060] to-[#970044] px-3 text-white sm:px-6">
+        <div className="mx-auto flex min-h-[36px] max-w-[1440px] items-center justify-between gap-2 overflow-hidden text-[10px] font-semibold sm:gap-3 sm:text-xs">
+          <div className="flex min-w-0 max-w-full shrink items-center gap-1.5 sm:gap-2">
             <Zap size={14} fill="currentColor" className="shrink-0 text-yellow-300" />
             <span className="truncate">{promoBar.headline}</span>
           </div>
-          <div className="hidden min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap sm:flex sm:gap-3">
-            {promoBar.offerText && <><span className="h-3 w-px bg-white/60" /><span>{promoBar.offerText}</span></>}
-            {promoBar.deliveryText && <><span className="h-3 w-px bg-white/60" /><span>{promoBar.deliveryText}</span></>}
+          <div className="hidden min-w-0 flex-1 items-center justify-center gap-2 lg:flex lg:gap-3">
+            {promoBar.offerText && <><span className="h-3 w-px bg-white/60" /><span className="truncate">{promoBar.offerText}</span></>}
+            {promoBar.deliveryText && <><span className="h-3 w-px bg-white/60" /><span className="truncate">{promoBar.deliveryText}</span></>}
           </div>
           {isPromoVisible && promoBar?.endsAt && secondsRemaining > 0 && <div className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap sm:ml-0 sm:gap-1.5">
             <span className="hidden opacity-90 sm:inline">Ends in:</span>
@@ -246,32 +250,119 @@ const NavBar: React.FC = () => {
       </div>
 
       {isMobileMenuOpen && (
-        <div className="border-b border-[#f3e8ee] bg-white px-3 py-2 shadow-lg lg:hidden sm:px-6">
-          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-1">
-            {categoryItem && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setIsCategoryModalOpen(true);
-                }}
-                className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-[#20263a] transition-colors hover:bg-[#fff0f7] hover:text-[#c60059]"
-              >
-                <LayoutGrid size={16} className="text-[#e72c7e]" /> All Categories
-              </button>
+        <div className="border-b border-[#f3e8ee] bg-white px-3 py-3 shadow-lg lg:hidden sm:px-6">
+          {/* Dual Tabs for Mobile Drawer */}
+          <div className="mx-auto max-w-[1440px] mb-3 flex items-center p-1 rounded-xl bg-gray-100 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setMobileMenuTab("ROUTES")}
+              className={`flex-1 py-1.5 rounded-lg text-center transition-all ${
+                mobileMenuTab === "ROUTES"
+                  ? "bg-white text-[#c60059] shadow-xs font-bold"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              Navigation
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuTab("CATEGORIES")}
+              className={`flex-1 py-1.5 rounded-lg text-center transition-all ${
+                mobileMenuTab === "CATEGORIES"
+                  ? "bg-white text-[#c60059] shadow-xs font-bold"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
+            >
+              Categories
+            </button>
+          </div>
+
+          <div className="mx-auto max-w-[1440px]">
+            {mobileMenuTab === "ROUTES" ? (
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { name: "Home", path: "/" },
+                  { name: "All Categories", path: "/categories" },
+                  { name: "Shop Catalog", path: "/shop" },
+                  { name: "Curated Brands", path: "/brands" },
+                  { name: "Hot Offers 🔥", path: "/shop?filter=featured" },
+                  { name: "Top Selling", path: "/top-selling" },
+                  { name: "New Arrivals", path: "/shop?sort=newest" },
+                  { name: "AI Try-On", path: "/ai-try-on" },
+                  { name: "Virtual Assistant", path: "/assistant" },
+                  { name: "Wishlist", path: "/user-dashboard/wishlist" },
+                  { name: "My Orders", path: "/user-dashboard/orders" },
+                  { name: "Contact & FAQ", path: "/contact" },
+                ].map((item) => (
+                  <Link
+                    key={`${item.name}-${item.path}`}
+                    to={item.path}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`rounded-lg px-3 py-2 text-xs sm:text-sm font-medium transition-colors hover:bg-[#fff0f7] hover:text-[#c60059] ${
+                      isNavItemActive(item.path)
+                        ? "bg-[#fff0f7] text-[#c60059] font-bold"
+                        : "text-[#20263a]"
+                    }`}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {apiCategories.map((cat) => (
+                  <div key={cat.id} className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
+                    <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-gray-200/60">
+                      <Link
+                        to={`/shop?category=${cat.slug}`}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="text-xs font-bold text-[#c60059] hover:underline"
+                      >
+                        {cat.name} ({cat._count?.products || 0})
+                      </Link>
+                      <Link
+                        to={`/shop?category=${cat.slug}`}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="text-[10px] text-gray-500 hover:text-[#c60059]"
+                      >
+                        Browse all →
+                      </Link>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {cat.subCategories?.slice(0, 6).map((sub) => (
+                        <Link
+                          key={sub.id}
+                          to={`/shop?category=${cat.slug}&subcategory=${sub.slug}`}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                          className="px-2 py-0.5 rounded-md bg-white text-[11px] font-medium text-gray-700 hover:bg-pink-50 hover:text-[#c60059] border border-gray-200/70"
+                        >
+                          {sub.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <div className="pt-1 flex items-center justify-between text-xs">
+                  <Link
+                    to="/categories"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="text-[#c60059] font-bold hover:underline"
+                  >
+                    View Categories Directory →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      setIsCategoryModalOpen(true);
+                    }}
+                    className="text-gray-600 hover:text-[#c60059] font-medium"
+                  >
+                    Open Drawer
+                  </button>
+                </div>
+              </div>
             )}
-            {subNavItems
-              .filter((item) => item.name !== "All Categories" && item.path !== "/#categories" && item.path !== "/categories")
-              .map((item) => (
-                <Link
-                  key={`${item.name}-${item.path}`}
-                  to={item.path}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-[#fff0f7] hover:text-[#c60059] ${isNavItemActive(item.path) ? "bg-[#fff0f7] text-[#c60059]" : "text-[#20263a]"}`}
-                >
-                  {item.name}
-                </Link>
-              ))}
           </div>
         </div>
       )}

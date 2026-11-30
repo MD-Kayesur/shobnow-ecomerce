@@ -40,7 +40,7 @@ export const BrandMarquee: React.FC = () => {
                   description: `Browsing official authentic products from ${brand.name}.`,
                 });
               }}
-              className="w-[145px] sm:w-[175px] md:w-[200px] lg:w-[220px] h-[66px] sm:h-[76px] md:h-[84px] px-4 sm:px-6 py-2.5 sm:py-3.5 mx-2.5 sm:mx-3.5 md:mx-4 bg-white dark:bg-[#111726] rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 shadow-xs hover:shadow-xl hover:border-[#A20E4C] dark:hover:border-[#E91E63] hover:-translate-y-1 active:scale-95 border border-gray-200/90 dark:border-gray-800 transition-all duration-300 cursor-pointer group"
+              className="w-[145px] sm:w-[175px] md:w-[200px] lg:w-[220px] h-[66px] sm:h-[76px] md:h-[84px] px-4 sm:px-6 py-2.5 sm:py-3.5 mx-2.5 sm:mx-3.5 md:mx-4 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 border border-[#EAD9E1] bg-gradient-to-br from-white via-[#FFFBFD] to-[#FCF2F6] shadow-[0_3px_14px_rgba(83,34,55,0.07)] hover:border-[#D9AFC0] hover:via-[#FFF8FB] hover:to-[#F7E8EF] hover:shadow-[0_8px_22px_rgba(83,34,55,0.13)] dark:border-gray-800 dark:bg-gradient-to-br dark:from-[#151B29] dark:via-[#1B1B29] dark:to-[#211824] dark:hover:border-[#87465F] dark:hover:to-[#281B27] hover:-translate-y-1 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9005B]/40 focus-visible:ring-offset-2 transition-all duration-300 cursor-pointer group"
             >
               {brand.logo ? (
                 <img
@@ -50,7 +50,7 @@ export const BrandMarquee: React.FC = () => {
                   loading="lazy"
                 />
               ) : (
-                <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">
+                <span className="truncate text-xs font-semibold tracking-[0.02em] text-[#493842] transition-colors duration-300 group-hover:text-[#A20E4C] sm:text-sm md:text-[15px] dark:text-gray-200 dark:group-hover:text-[#FF7BA8]">
                   {brand.name}
                 </span>
               )}

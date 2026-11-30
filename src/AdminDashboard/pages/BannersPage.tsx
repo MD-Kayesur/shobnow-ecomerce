@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { ImagePlus, LoaderCircle, Pencil, Plus, Search, X } from "lucide-react";
+import { ImagePlus, LoaderCircle, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   AdminBanner,
   BannerInput,
   BannerStatus,
   BannerType,
   useCreateAdminBannerMutation,
+  useDeleteAdminBannerMutation,
   useGetAdminBannersQuery,
   useUpdateAdminBannerMutation,
 } from "@/redux/features/admin/bannersApi";
@@ -63,6 +64,7 @@ const BannersPage = () => {
   const [form, setForm] = useState<BannerInput>(bannerDefaults());
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticeIsError, setNoticeIsError] = useState(false);
 
   const query = {
     page,
@@ -71,9 +73,13 @@ const BannersPage = () => {
     ...(status !== "ALL" ? { status } : {}),
   };
   const { data, isLoading, isFetching, isError, refetch } = useGetAdminBannersQuery(query);
+  // Keep summary cards independent of the active table filters.
+  const { data: summaryData } = useGetAdminBannersQuery({ page: 1, limit: 100 });
   const [createBanner, createState] = useCreateAdminBannerMutation();
   const [updateBanner, updateState] = useUpdateAdminBannerMutation();
+  const [deleteBanner, deleteState] = useDeleteAdminBannerMutation();
   const banners = data?.data ?? [];
+  const allBanners = summaryData?.data ?? [];
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     if (!needle) return banners;
@@ -108,6 +114,7 @@ const BannersPage = () => {
     event.preventDefault();
     setFormError("");
     setNotice("");
+    setNoticeIsError(false);
     const imageInput = event.currentTarget.elements.namedItem("banner-image") as HTMLInputElement | null;
     const image = imageInput?.files?.[0];
     if (creating && !image) {
@@ -131,9 +138,25 @@ const BannersPage = () => {
       if (editing) await updateBanner({ id: editing.id, changes: payload }).unwrap();
       else await createBanner(payload).unwrap();
       setNotice(editing ? "Banner updated." : "Banner created.");
+      setNoticeIsError(false);
       closeDialog();
     } catch (error) {
       setFormError(errorMessage(error));
+    }
+  };
+
+  const remove = async (banner: AdminBanner) => {
+    const label = banner.title || "this banner";
+    if (!window.confirm(`Permanently delete “${label}”? Its stored image will also be deleted.`)) return;
+    setNotice("");
+    setNoticeIsError(false);
+    try {
+      await deleteBanner(banner.id).unwrap();
+      setNotice(`Deleted “${label}”.`);
+      if (selected?.id === banner.id) setSelected(null);
+    } catch (error) {
+      setNotice(errorMessage(error));
+      setNoticeIsError(true);
     }
   };
 
@@ -153,10 +176,10 @@ const BannersPage = () => {
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Stat label="Loaded banners" value={data?.meta.total} />
-        <Stat label="Active" value={banners.filter((banner) => banner.status === "ACTIVE").length} tone="green" />
-        <Stat label="Drafts" value={banners.filter((banner) => banner.status === "DRAFT").length} tone="amber" />
-        {ALL_TYPES.slice(0, 2).map((kind) => <Stat key={kind} label={TYPE_LABELS[kind]} value={banners.filter((banner) => banner.type === kind).length} />)}
+        <Stat label="Total banners" value={summaryData?.meta.total} />
+        <Stat label="Active" value={allBanners.filter((banner) => banner.status === "ACTIVE").length} tone="green" />
+        <Stat label="Drafts" value={allBanners.filter((banner) => banner.status === "DRAFT").length} tone="amber" />
+        {ALL_TYPES.slice(0, 2).map((kind) => <Stat key={kind} label={TYPE_LABELS[kind]} value={allBanners.filter((banner) => banner.type === kind).length} />)}
       </section>
 
       <section className="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
@@ -175,7 +198,7 @@ const BannersPage = () => {
         </div>
       </section>
 
-      {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
+      {notice && <div role={noticeIsError ? "alert" : "status"} className={`rounded-xl border px-4 py-3 text-sm ${noticeIsError ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{notice}</div>}
       {isError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">Could not load banners. Check admin access and backend connection. <button onClick={() => void refetch()} className="ml-1 font-bold underline">Retry</button></div>}
 
       <section className="overflow-hidden rounded-2xl border border-pink-100 bg-white shadow-sm">
@@ -184,7 +207,7 @@ const BannersPage = () => {
           {isFetching && <span className="inline-flex items-center gap-2 text-xs text-slate-500"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Updating</span>}
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-pink-50/50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Banner</th><th className="px-4 py-3">Placement</th><th className="px-4 py-3">Position / order</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Updated</th><th className="px-5 py-3 text-right">Actions</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
               {isLoading ? <tr><td colSpan={6} className="px-5 py-12 text-center text-slate-500"><LoaderCircle className="mx-auto mb-2 h-5 w-5 animate-spin" />Loading banners…</td></tr> : filtered.length === 0 ? <tr><td colSpan={6} className="px-5 py-12 text-center text-slate-500">No banners match these filters.</td></tr> : filtered.map((banner) => (
@@ -194,7 +217,7 @@ const BannersPage = () => {
                   <td className="px-4 py-3 text-slate-600">{banner.position ? `#${banner.position}` : "—"}{banner.sortOrder ? ` · order ${banner.sortOrder}` : ""}</td>
                   <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${banner.status === "ACTIVE" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{banner.status}</span></td>
                   <td className="px-4 py-3 text-xs text-slate-500">{new Date(banner.updatedAt).toLocaleString()}</td>
-                  <td className="px-5 py-3"><div className="flex justify-end gap-2"><button onClick={() => setSelected(banner)} className="rounded-lg border border-pink-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-pink-50">View</button><button onClick={() => openEdit(banner)} className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"><Pencil className="h-3 w-3" /> Edit</button></div></td>
+                  <td className="px-5 py-3"><div className="flex justify-end gap-2"><button onClick={() => setSelected(banner)} className="rounded-lg border border-pink-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-pink-50">View</button><button onClick={() => openEdit(banner)} className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"><Pencil className="h-3 w-3" /> Edit</button><button onClick={() => void remove(banner)} disabled={deleteState.isLoading} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50" aria-label={`Delete ${banner.title || "banner"}`}><Trash2 className="h-3 w-3" /> Delete</button></div></td>
                 </tr>
               ))}
             </tbody>
