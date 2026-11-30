@@ -104,6 +104,12 @@ function categoryDeleteBlockReason(category: TaxonomyCategory) {
   return undefined;
 }
 
+function subcategoryDeleteBlockReason(subcategory: TaxonomySubcategory) {
+  return (subcategory._count?.products ?? 0) > 0
+    ? "Reassign or remove linked products before deleting this subcategory."
+    : undefined;
+}
+
 function CategoryCard({
   category,
   selected,
@@ -366,7 +372,7 @@ const CategoriesBrandsPage = () => {
   const [editingCategory, setEditingCategory] = useState<TaxonomyCategory | null>(null);
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
   const [categoryFormError, setCategoryFormError] = useState<string>();
-  const [categoryDeleteMessage, setCategoryDeleteMessage] = useState<{ text: string; error: boolean }>();
+  const [taxonomyActionMessage, setTaxonomyActionMessage] = useState<{ text: string; error: boolean }>();
   const [editingSubcategory, setEditingSubcategory] = useState<TaxonomySubcategory | null>(null);
   const [subcategoryInitialCategoryId, setSubcategoryInitialCategoryId] = useState<string>();
   const [subcategoryFormOpen, setSubcategoryFormOpen] = useState(false);
@@ -457,17 +463,33 @@ const CategoriesBrandsPage = () => {
   async function deleteCategory(category: TaxonomyCategory) {
     const blockedReason = categoryDeleteBlockReason(category);
     if (blockedReason) {
-      setCategoryDeleteMessage({ text: blockedReason, error: true });
+      setTaxonomyActionMessage({ text: blockedReason, error: true });
       return;
     }
     if (!window.confirm(`Permanently delete “${category.name}”? This also removes its stored category image.`)) return;
-    setCategoryDeleteMessage(undefined);
+    setTaxonomyActionMessage(undefined);
     try {
       await permanentlyDeleteCategory(category.id).unwrap();
-      setCategoryDeleteMessage({ text: `Deleted “${category.name}”.`, error: false });
+      setTaxonomyActionMessage({ text: `Deleted “${category.name}”.`, error: false });
       if (selectedCategory?.id === category.id) setSelectedCategory(null);
     } catch (error) {
-      setCategoryDeleteMessage({ text: getMutationMessage(error, "category"), error: true });
+      setTaxonomyActionMessage({ text: getMutationMessage(error, "category"), error: true });
+    }
+  }
+
+  async function deleteSubcategory(subcategory: TaxonomySubcategory) {
+    const blockedReason = subcategoryDeleteBlockReason(subcategory);
+    if (blockedReason) {
+      setTaxonomyActionMessage({ text: blockedReason, error: true });
+      return;
+    }
+    if (!window.confirm(`Permanently delete “${subcategory.name}”? This also removes its stored image.`)) return;
+    setTaxonomyActionMessage(undefined);
+    try {
+      await permanentlyDeleteSubcategory(subcategory.id).unwrap();
+      setTaxonomyActionMessage({ text: `Deleted “${subcategory.name}”.`, error: false });
+    } catch (error) {
+      setTaxonomyActionMessage({ text: getMutationMessage(error, "subcategory"), error: true });
     }
   }
 
@@ -549,12 +571,12 @@ const CategoriesBrandsPage = () => {
         </div>
       </section>
 
-      {categoryDeleteMessage && <div role={categoryDeleteMessage.error ? "alert" : "status"} className={`rounded-xl border px-4 py-3 text-sm ${categoryDeleteMessage.error ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{categoryDeleteMessage.text}</div>}
+      {taxonomyActionMessage && <div role={taxonomyActionMessage.error ? "alert" : "status"} className={`rounded-xl border px-4 py-3 text-sm ${taxonomyActionMessage.error ? "border-rose-200 bg-rose-50 text-rose-700" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{taxonomyActionMessage.text}</div>}
       {current.isError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{getTaxonomyLoadError(current.error)}<button onClick={() => void current.refetch()} className="ml-2 font-semibold underline">Retry</button></div>}
       {current.isLoading ? <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-500"><LoaderCircle className="h-5 w-5 animate-spin text-primary" />Loading {activeTab}...</div>
         : rows.length === 0 ? <div className="rounded-2xl border border-dashed border-pink-200 bg-white py-16 text-center"><Layers className="mx-auto h-8 w-8 text-pink-300" /><p className="mt-3 font-semibold text-slate-700">No {activeTab} found</p><p className="mt-1 text-sm text-slate-500">Try another search or status filter.</p></div>
         : activeTab === "categories" ? viewMode === "cards" ? <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">{(rows as TaxonomyCategory[]).map((category) => <CategoryCard key={category.id} category={category} selected={selectedCategory?.id === category.id} onSelect={() => setSelectedCategory((currentCategory) => currentCategory?.id === category.id ? null : category)} onEdit={openEditCategory} onDelete={deleteCategory} deleting={permanentlyDeleteCategoryState.isLoading} />)}</div> : <CategoryTable categories={rows as TaxonomyCategory[]} selectedId={selectedCategory?.id} onSelect={(category) => setSelectedCategory((currentCategory) => currentCategory?.id === category.id ? null : category)} onEdit={openEditCategory} onDelete={deleteCategory} deleting={permanentlyDeleteCategoryState.isLoading} />
-        : activeTab === "subcategories" ? viewMode === "cards" ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{(rows as TaxonomySubcategory[]).map((sub) => <SubcategoryCard key={sub.id} subcategory={sub} onEdit={openEditSubcategory} />)}</div> : <SubcategoryTable subcategories={rows as TaxonomySubcategory[]} onEdit={openEditSubcategory} />
+        : activeTab === "subcategories" ? viewMode === "cards" ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">{(rows as TaxonomySubcategory[]).map((sub) => <SubcategoryCard key={sub.id} subcategory={sub} onEdit={openEditSubcategory} onDelete={deleteSubcategory} deleting={permanentlyDeleteSubcategoryState.isLoading} />)}</div> : <SubcategoryTable subcategories={rows as TaxonomySubcategory[]} onEdit={openEditSubcategory} onDelete={deleteSubcategory} deleting={permanentlyDeleteSubcategoryState.isLoading} />
         : viewMode === "cards" ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{(rows as TaxonomyBrand[]).map((brand) => <BrandCard key={brand.id} brand={brand} onEdit={openEditBrand} />)}</div> : <BrandTable brands={rows as TaxonomyBrand[]} onEdit={openEditBrand} />}
 
       {activeTab === "categories" && selectedOnPage && <section className="overflow-hidden rounded-2xl border border-pink-200 bg-white shadow-sm"><div className="flex flex-col gap-1 border-b border-pink-100 bg-pink-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-bold text-slate-900">Subcategories in {selectedOnPage.name}</h3><p className="text-xs text-slate-500">{selectedOnPage._count?.subCategories ?? selectedOnPage.subCategories?.length ?? 0} total subcategories</p></div><div className="flex items-center gap-3"><button type="button" onClick={() => openCreateSubcategory(selectedOnPage.id)} className="text-xs font-semibold text-primary hover:underline">Add subcategory</button><button type="button" onClick={() => setSelectedCategory(null)} className="text-xs font-semibold text-slate-500 hover:underline">Close details</button></div></div>{selectedOnPage.subCategories?.length ? <div className="divide-y divide-pink-50">{selectedOnPage.subCategories.map((sub) => <div key={sub.id} className="flex items-center gap-3 px-4 py-3">{imageUrl(sub.image) ? <img src={imageUrl(sub.image)} alt="" className="h-10 w-10 rounded-lg border border-pink-100 object-cover" /> : <ImagePlaceholder className="h-10 w-10 rounded-lg border border-pink-100" />}<div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-800">{sub.name}</p><p className="truncate text-xs text-slate-500">/{sub.slug}</p></div><span className="hidden text-xs text-slate-500 sm:block">{sub._count?.products ?? 0} products</span><StatusBadge active={sub.isActive} /><button type="button" onClick={() => openEditSubcategory(sub)} aria-label={`Edit ${sub.name}`} className="rounded-lg border border-pink-100 p-2 text-slate-500 hover:border-primary hover:text-primary"><Pencil className="h-4 w-4" /></button></div>)}</div> : <p className="px-4 py-8 text-center text-sm text-slate-500">This category has no subcategories yet.</p>}</section>}

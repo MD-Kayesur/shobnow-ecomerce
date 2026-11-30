@@ -173,7 +173,7 @@ export const Shop: React.FC = () => {
   return (
     <div className="w-full bg-[#FDFBF9] dark:bg-[#090D14] text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-200">
       {/* The Shop carousel is managed through the Promo Carousel admin screen. */}
-      <PromoCarouselBanner placement="shop" />
+      <PromoCarouselBanner />
 
       {/* Mobile Filters Toggle Button */}
       <div className="lg:hidden max-w-[1360px] mx-auto px-4 py-2">
