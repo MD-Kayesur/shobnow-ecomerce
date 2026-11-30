@@ -1,58 +1,23 @@
 import React, { useState, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   PRICE_LIMITS,
   Product,
   ShopFilterState,
-  SHOP_BANNERS,
 } from "@/data/shopData";
 import FigmaShopSidebar from "@/components/Shop/FigmaShopSidebar";
 import FigmaShopProductCard from "@/components/Shop/FigmaShopProductCard";
+import { toShopCardProduct } from "@/components/Shop/shopProductCardMapper";
 import ProductQuickViewModal from "@/components/Shop/ProductQuickViewModal";
 import NewsletterVIP from "@/components/Home/LandingPage/NewsletterVIP";
-import { ChevronLeft, ChevronRight, PackageSearch, SlidersHorizontal, Grid2X2, List, Star, Truck, Leaf, Gem, Gift } from "lucide-react";
+import PromoCarouselBanner from "@/components/Home/LandingPage/PromoCarouselBanner";
+import { ChevronLeft, ChevronRight, PackageSearch, SlidersHorizontal, Grid2X2, List, Star, Leaf, Gem, Gift } from "lucide-react";
 import { toast } from "sonner";
-import { useAddWishlistItemMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetWishlistQuery, useRemoveWishlistItemMutation, type StoreProduct } from "@/redux/features/storefront/storefrontApi";
+import { useAddWishlistItemMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetWishlistQuery, useRemoveWishlistItemMutation } from "@/redux/features/storefront/storefrontApi";
 import { useAppSelector } from "@/redux/hooks/redux-hook";
-
-const mediaUrl = (value?: string | null) => {
-  if (!value) return "";
-  if (/^https?:\/\//i.test(value)) return value;
-  const apiOrigin = (import.meta.env.VITE_API_ENDPOINT || "http://localhost:4001/api/v1").replace(/\/api\/v\d+\/?$/, "");
-  return `${apiOrigin}${value.startsWith("/") ? "" : "/"}${value}`;
-};
-
-const toCardProduct = (item: StoreProduct): Product => {
-  const regular = Number(item.price);
-  const effectivePrice = Number(item.salePrice ?? item.price);
-  const gallery = item.media || [];
-  const mainMedia = gallery.find((media) => media.isPrimary) || gallery[0];
-  const image = mediaUrl(mainMedia?.imageUrl);
-  const stockQuantity = Math.max(item.stock || 0, ...item.variants.map((variant) => variant.stockQuantity || 0));
-  return {
-    id: item.id, name: item.name, slug: item.slug, brand: item.brand?.name || "Shop Now",
-    category: item.category?.slug || "", subcategory: item.subCategory?.slug || "", price: effectivePrice,
-    ...(effectivePrice < regular ? { originalPrice: regular, discountPercent: Math.round((1 - effectivePrice / regular) * 100) } : {}),
-    rating: item.reviewSummary?.averageRating || 0, reviewsCount: item.reviewSummary?.reviewCount || 0,
-    inStock: stockQuantity > 0, stockQuantity, image, hoverImage: mediaUrl(gallery.find((media) => media.id !== mainMedia?.id)?.imageUrl),
-    description: item.shortDescription || item.description || "", volume: item.variants.find((variant) => variant.isDefault)?.variantName || "",
-    isFeatured: item.displayType === "FEATURED", isNewArrival: item.displayType === "NEW_ARRIVAL", sku: item.variants[0]?.sku || undefined,
-    productType: item.productType, galleryImages: gallery.map((media) => mediaUrl(media.imageUrl)).filter(Boolean),
-  };
-};
 
 export const Shop: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Banner Carousel State
-  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveBannerIndex((prev) => (prev + 1) % SHOP_BANNERS.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Filter State
   const initialCategory = searchParams.get("category") || "";
@@ -113,7 +78,7 @@ export const Shop: React.FC = () => {
     sort: filters.sortBy,
   };
   const { data: productResponse, isLoading, isFetching, isError, refetch } = useGetStoreProductsQuery(listQuery);
-  const paginatedProducts = (productResponse?.data || []).map(toCardProduct);
+  const paginatedProducts = (productResponse?.data || []).map(toShopCardProduct);
   const totalItems = productResponse?.meta?.total ?? 0;
   const totalPages = Math.max(1, productResponse?.meta?.totalPages ?? 1);
   const categoryShortcut = (preferred: RegExp, fallback?: RegExp) => {
@@ -207,36 +172,8 @@ export const Shop: React.FC = () => {
 
   return (
     <div className="w-full bg-[#FDFBF9] dark:bg-[#090D14] text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-200">
-      {/* 1. TOP CAROUSEL BANNER (Exact Figma: width 1360, height 234, borderRadius: 24, 4 dots) */}
-      <section className="w-full pt-6 sm:pt-8 pb-4">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-8">
-          <div className="relative w-full h-[180px] sm:h-[234px] rounded-[24px] overflow-hidden bg-[#E9EBEE] dark:bg-gray-800 shadow-xs select-none">
-            {/* Banner Image */}
-            <img
-              src={SHOP_BANNERS[activeBannerIndex].image}
-              alt={SHOP_BANNERS[activeBannerIndex].alt}
-              className="w-full h-full object-cover object-center transition-all duration-700"
-            />
-
-            {/* 4 Pagination Dots at Bottom Center (Exact Figma: left: 647, top: 202, gap: 6) */}
-            <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-2 z-20">
-              {SHOP_BANNERS.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveBannerIndex(idx)}
-                  className={`w-3 h-3 rounded-full transition-all duration-300 cursor-pointer shadow-xs ${
-                    activeBannerIndex === idx
-                      ? "bg-[#FDFDFD] scale-110"
-                      : "bg-[#272A31]/60 hover:bg-[#272A31]/90"
-                  }`}
-                  aria-label={`Go to slide ${idx + 1}`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* The Shop carousel is managed through the Promo Carousel admin screen. */}
+      <PromoCarouselBanner />
 
       {/* Mobile Filters Toggle Button */}
       <div className="lg:hidden max-w-[1360px] mx-auto px-4 py-2">
@@ -291,7 +228,6 @@ export const Shop: React.FC = () => {
               <div className="flex gap-3 overflow-x-auto px-0.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Quick product filters">
                 <button type="button" onClick={() => handleFilterChange({ onSaleOnly: !filters.onSaleOnly })} aria-pressed={filters.onSaleOnly} className={`inline-flex h-9 min-w-[144px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${filters.onSaleOnly ? "border-pink-200 bg-gradient-to-r from-[#FFE5F1] to-[#FFF2F8] text-[#B11057]" : "border-[#F8E3EC] bg-gradient-to-r from-[#FFF0F7] to-white text-[#A90E50]"}`}><span aria-hidden="true" className="text-[15px] leading-none">🔥</span>Top Deals</button>
                 <button type="button" onClick={() => handleFilterChange({ sortBy: filters.sortBy === "popularity" ? "rating" : "popularity" })} aria-pressed={filters.sortBy === "rating"} className={`inline-flex h-9 min-w-[154px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${filters.sortBy === "rating" ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Star size={16} className="text-[#EC177B]" />Best Seller</button>
-                <Link to="/delivery-policy" aria-label="View free delivery information" className="inline-flex h-9 min-w-[180px] shrink-0 items-center justify-center gap-2 rounded-full border border-[#F8E3EC] bg-white px-4 text-xs font-semibold text-[#17213B] shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:border-pink-200 hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)]"><Truck size={16} className="text-[#EC177B]" />Free Delivery</Link>
                 <button type="button" onClick={() => comboCategory && handleFilterChange({ category: filters.category === comboCategory.slug ? "" : comboCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("combo")} className={`inline-flex h-9 min-w-[158px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("combo") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Gift size={16} className="text-[#EC177B]" />Combo Offers</button>
                 <button type="button" onClick={() => skincareCategory && handleFilterChange({ category: filters.category === skincareCategory.slug ? "" : skincareCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("skincare")} className={`inline-flex h-9 min-w-[146px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("skincare") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Leaf size={16} className="text-[#EC177B]" />Skin Care</button>
                 <button type="button" onClick={() => jewelryCategory && handleFilterChange({ category: filters.category === jewelryCategory.slug ? "" : jewelryCategory.slug, subcategory: "" })} aria-pressed={isQuickFilterActive("jewelry")} className={`inline-flex h-9 min-w-[140px] shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-xs font-semibold shadow-[0_2px_8px_rgba(32,24,41,0.07)] transition hover:-translate-y-px hover:shadow-[0_4px_12px_rgba(32,24,41,0.11)] ${isQuickFilterActive("jewelry") ? "border-pink-200 bg-[#FFF2F8] text-[#E72C7E]" : "border-[#F8E3EC] bg-white text-[#17213B]"}`}><Gem size={16} className="text-[#EC177B]" />Jewelry</button>

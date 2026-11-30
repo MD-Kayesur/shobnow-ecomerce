@@ -128,12 +128,20 @@ export const taxonomyApi = baseApi.injectEndpoints({
       query: ({ id, changes }) => ({ url: `/admin/categories/${id}`, method: "PATCH", body: categoryFormData(changes) }),
       invalidatesTags: [{ type: "Taxonomy", id: "CATEGORIES" }],
     }),
+    permanentlyDeleteCategory: build.mutation<unknown, string>({
+      query: (id) => ({ url: `/admin/categories/${id}/permanent`, method: "DELETE" }),
+      invalidatesTags: [{ type: "Taxonomy", id: "CATEGORIES" }],
+    }),
     createSubcategory: build.mutation<unknown, SubcategoryInput>({
       query: (input) => ({ url: "/admin/sub-categories", method: "POST", body: subcategoryFormData(input) }),
       invalidatesTags: [{ type: "Taxonomy", id: "SUBCATEGORIES" }, { type: "Taxonomy", id: "CATEGORIES" }],
     }),
     updateSubcategory: build.mutation<unknown, { id: string; changes: SubcategoryInput }>({
       query: ({ id, changes }) => ({ url: `/admin/sub-categories/${id}`, method: "PATCH", body: subcategoryFormData(changes) }),
+      invalidatesTags: [{ type: "Taxonomy", id: "SUBCATEGORIES" }, { type: "Taxonomy", id: "CATEGORIES" }],
+    }),
+    permanentlyDeleteSubcategory: build.mutation<unknown, string>({
+      query: (id) => ({ url: `/admin/sub-categories/${id}`, method: "DELETE" }),
       invalidatesTags: [{ type: "Taxonomy", id: "SUBCATEGORIES" }, { type: "Taxonomy", id: "CATEGORIES" }],
     }),
     createBrand: build.mutation<unknown, BrandInput>({
@@ -153,8 +161,10 @@ export const {
   useGetTaxonomyBrandsQuery,
   useCreateCategoryMutation,
   useUpdateCategoryMutation,
+  usePermanentlyDeleteCategoryMutation,
   useCreateSubcategoryMutation,
   useUpdateSubcategoryMutation,
+  usePermanentlyDeleteSubcategoryMutation,
   useCreateBrandMutation,
   useUpdateBrandMutation,
 } = taxonomyApi;

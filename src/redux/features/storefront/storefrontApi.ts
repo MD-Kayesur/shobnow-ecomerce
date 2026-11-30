@@ -1,4 +1,6 @@
 import { baseApi } from "@/redux/hooks/baseApi";
+import { getImageUrl } from "@/utils/imageUrl";
+import { Product } from "@/data/shopData";
 
 export interface StoreCategory {
   id: string; name: string; slug: string; image?: string | null; _count: { products: number };
@@ -10,6 +12,7 @@ export interface StoreProduct {
   productType: string; productCategory?: string | null; condition?: string | null;
   authenticityType?: string | null; authenticityVerified: boolean; countryOfOrigin?: string | null; manufacturer?: string | null;
   price: number | string; salePrice?: number | string | null; stock: number; isFeatured: boolean; displayType: string; createdAt: string;
+  faq?: Array<{ question: string; answer: string }> | null;
   category?: { id: string; name: string; slug: string } | null; subCategory?: { id: string; name: string; slug: string } | null;
   brand?: { id: string; name: string; slug: string; logo?: string | null; country?: string | null; website?: string | null; description?: string | null; verificationStatus?: string } | null;
   metadata?: { metaTitle?: string | null; metaDescription?: string | null; metaKeywords: string[] } | null;
@@ -19,24 +22,38 @@ export interface StoreProduct {
   cosmeticDetails?: Record<string, unknown> | null; productIngredients?: Array<Record<string, unknown>>;
   skinCompatibility?: Array<Record<string, unknown>>; concernCompatibility?: Array<Record<string, unknown>>; contraindications?: Array<Record<string, unknown>>;
   jewelryDetails?: Record<string, unknown> | null; jewelryMeasurements?: Array<Record<string, unknown>>; jewelrySizeOptions?: Array<Record<string, unknown>>;
+  tryOnAssets?: Array<{ id: string; variantId?: string | null }>;
   jewelryMaterials?: Array<Record<string, unknown>>; gemstones?: Array<Record<string, unknown>>;
   reviewSummary: { averageRating: number; reviewCount: number; distribution?: Record<string, number> };
 }
-export interface StoreReview { id: string; rating: number; title?: string | null; comment: string; isVerifiedPurchase: boolean; createdAt: string; user: { name?: string | null } }
+export interface StoreReview { id: string; rating: number; title?: string | null; comment: string; isVerifiedPurchase: boolean; createdAt: string; user: { name?: string | null; avatar?: string | null } }
+export interface RecentStoreReview extends StoreReview { product: { name: string; slug: string } }
 export interface PromoBar { headline: string; offerText: string | null; deliveryText: string | null; isActive: boolean; startsAt: string | null; endsAt: string | null }
+export interface DeliveryConfig { freeDeliveryThreshold: number; deliveryFees: { inside: number; outside: number } }
+export interface SavedAddress {
+  id: string; label: string; recipientName?: string | null; recipientPhone?: string | null;
+  addressLine: string; city: string; deliveryArea: "inside" | "outside"; isDefault: boolean;
+}
 export interface NewsletterSubscribeResponse { success: boolean; statusCode: number; message: string; data: null; timestamp?: string; path?: string }
 export interface ApiPage<T> { data: T[]; meta?: { page: number; limit: number; total: number; totalPages: number } }
-export interface StoreProductQuery { page?: number; limit?: number; search?: string; category?: string; subcategory?: string; brand?: string; minPrice?: number; maxPrice?: number; inStock?: boolean; onSale?: boolean; minRating?: number; sort?: string }
+export interface StoreProductQuery { page?: number; limit?: number; search?: string; category?: string; subcategory?: string; brand?: string; minPrice?: number; maxPrice?: number; inStock?: boolean; onSale?: boolean; minRating?: number; sort?: string; productCategory?: string; jewelryCategory?: string; tryOnEligible?: boolean; productIds?: string }
 type Envelope<T> = { data: T };
 interface WishlistPage { data: Array<{ id: string; product: { id: string } }>; meta?: { page: number; limit: number; total: number; totalPages: number } }
 export type OrderRequest = {
   items: Array<{ productId: string; variantId?: string; quantity: number }>;
   recipientName: string; recipientPhone: string; recipientEmail?: string;
   addressLine: string; city: string; area?: string; postalCode?: string;
-  customerNote?: string; couponCode?: string; paymentMethod: "CALL_CONFIRMATION";
+  customerNote?: string; couponCode?: string; paymentMethod: "CALL_CONFIRMATION" | "BKASH" | "NAGAD" | "ROCKET" | "BANK_TRANSFER";
 };
-export interface CustomerOrder { id: string; orderNumber: string; status: string; total: string | number; recipientPhone: string }
+export interface CustomerOrder { id: string; orderNumber: string; status: string; total: string | number; recipientName: string; recipientPhone: string }
+export interface MyOrderSummary {
+  id: string; orderNumber: string; status: string; paymentStatus: string; paymentMethod: string;
+  total: string | number; currencyCode: string; createdAt: string;
+  items: Array<{ productName: string; variantName?: string | null; quantity: number; unitPrice: string | number; lineTotal: string | number }>;
+}
 export interface CouponValidation { code: string; name: string; discountType: "PERCENT" | "FIXED"; discountValue: number | string; subtotal: number; discountAmount: number; totalAfterDiscount: number }
+export interface StorePaymentMethod { method: "CALL_CONFIRMATION" | "BKASH" | "NAGAD" | "ROCKET" | "BANK_TRANSFER"; methodName: string; destination: string | null }
+export interface SupportRequestInput { name: string; email: string; phone?: string; orderId?: string; subject: string; message: string }
 
 export const storefrontApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -45,6 +62,18 @@ export const storefrontApi = baseApi.injectEndpoints({
     }),
     getPromoBar: build.query<Envelope<PromoBar | null>, void>({
       query: () => "/promo-bar", providesTags: ["PromoBar"],
+    }),
+    getDeliveryConfig: build.query<Envelope<DeliveryConfig>, void>({
+      query: () => "/shipping/config",
+    }),
+    getPaymentMethods: build.query<Envelope<StorePaymentMethod[]>, void>({
+      query: () => "/orders/payment-methods",
+    }),
+    getSavedAddresses: build.query<Envelope<SavedAddress[]>, void>({
+      query: () => "/auth/me/addresses", providesTags: ["SavedAddresses"],
+    }),
+    saveSavedAddress: build.mutation<Envelope<SavedAddress>, Omit<SavedAddress, "id" | "isDefault"> & { isDefault?: boolean }>({
+      query: (body) => ({ url: "/auth/me/addresses", method: "PUT", body }), invalidatesTags: ["SavedAddresses"],
     }),
     getStoreFilterOptions: build.query<Envelope<{ categories: StoreCategory[]; brands: StoreBrand[]; priceRange: { min: number; max: number } }>, void>({
       query: () => "/products/filter-options", providesTags: ["Taxonomy"],
@@ -57,6 +86,9 @@ export const storefrontApi = baseApi.injectEndpoints({
     }),
     getProductReviews: build.query<ApiPage<StoreReview>, { productId: string; page?: number; limit?: number }>({
       query: ({ productId, ...params }) => ({ url: `/products/${productId}/reviews`, params }), providesTags: (_result, _error, arg) => [{ type: "Reviews", id: arg.productId }],
+    }),
+    getRecentProductReviews: build.query<Envelope<RecentStoreReview[]>, void>({
+      query: () => "/products/reviews/recent", providesTags: ["Reviews"],
     }),
     createProductReview: build.mutation<Envelope<StoreReview>, { productId: string; rating: number; title?: string; comment: string }>({
       query: ({ productId, ...body }) => ({ url: `/products/${productId}/reviews`, method: "POST", body }), invalidatesTags: (_result, _error, arg) => [{ type: "Reviews", id: arg.productId }, { type: "Products", id: arg.productId }],
@@ -76,10 +108,72 @@ export const storefrontApi = baseApi.injectEndpoints({
     createOrder: build.mutation<Envelope<CustomerOrder>, OrderRequest>({
       query: (body) => ({ url: "/orders", method: "POST", body }),
     }),
+    getMyOrders: build.query<{ data: MyOrderSummary[]; meta?: { page: number; limit: number; total: number; totalPages: number } }, void>({
+      query: () => "/orders?limit=50",
+      providesTags: ["Orders"],
+    }),
+    submitSupportRequest: build.mutation<Envelope<{ id: string; reference: string; status: string; createdAt: string }>, SupportRequestInput>({
+      query: (body) => ({ url: "/support/requests", method: "POST", body }),
+    }),
     validateCoupon: build.mutation<Envelope<CouponValidation>, { code: string; subtotal: number }>({
       query: (body) => ({ url: "/coupons/validate", method: "POST", body }),
+    }),
+    startJewelryTryOn: build.mutation<Envelope<{ sessionId: string; status: string; statusUrl: string }>, FormData>({
+      query: (body) => ({ url: "/ai/jewelry/try-on", method: "POST", body }),
+    }),
+    getJewelryTryOn: build.query<Envelope<{ id: string; status: string; errorMessage?: string | null; images: Array<{ id: string; url: string }> }>, string>({
+      query: (sessionId) => `/ai/jewelry/try-on/${sessionId}`,
+    }),
+    deleteJewelryTryOn: build.mutation<Envelope<null>, string>({
+      query: (sessionId) => ({ url: `/ai/jewelry/try-on/${sessionId}`, method: "DELETE" }),
+    }),
+    saveAiLook: build.mutation<Envelope<{ id: string }>, { generatedImageId: string; title?: string }>({
+      query: (body) => ({ url: "/ai/saved-looks", method: "POST", body }), invalidatesTags: ["SavedLooks"],
+    }),
+    getAiLooks: build.query<Envelope<Array<{ id: string; title?: string; createdAt: string; products: Array<{ id: string; name: string; slug: string }>; imageUrl: string | null }>>, void>({
+      query: () => "/ai/saved-looks?limit=50", providesTags: ["SavedLooks"],
+    }),
+    setAiLookFavorite: build.mutation<Envelope<{ id: string; isFavorite: boolean }>, { id: string; isFavorite: boolean }>({
+      query: ({ id, isFavorite }) => ({ url: `/ai/saved-looks/${id}/favorite`, method: "PATCH", body: { isFavorite } }), invalidatesTags: ["SavedLooks"],
+    }),
+    deleteAiLook: build.mutation<Envelope<null>, string>({
+      query: (id) => ({ url: `/ai/saved-looks/${id}`, method: "DELETE" }), invalidatesTags: ["SavedLooks"],
     }),
   }),
 });
 
-export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useValidateCouponMutation } = storefrontApi;
+export const { useSubscribeNewsletterMutation, useGetPromoBarQuery, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetStoreProductQuery, useGetProductReviewsQuery, useGetRecentProductReviewsQuery, useCreateProductReviewMutation, useGetWishlistQuery, useAddWishlistItemMutation, useRemoveWishlistItemMutation, useCreateOrderMutation, useGetMyOrdersQuery, useSubmitSupportRequestMutation, useValidateCouponMutation, useStartJewelryTryOnMutation, useGetJewelryTryOnQuery, useDeleteJewelryTryOnMutation, useSaveAiLookMutation, useGetAiLooksQuery, useDeleteAiLookMutation, useSetAiLookFavoriteMutation } = storefrontApi;
+
+export function mapStoreProductToUi(product: StoreProduct): Product {
+  const primaryMedia = product.media?.find((media) => media.isPrimary) || product.media?.[0];
+  const image = getImageUrl(primaryMedia?.imageUrl);
+  const price = Number(product.salePrice || product.price || 0);
+  const originalPrice = product.salePrice ? Number(product.price || 0) : undefined;
+  const discountPercent = originalPrice && originalPrice > price
+    ? Math.round(((originalPrice - price) / originalPrice) * 100)
+    : undefined;
+
+  return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    brand: product.brand?.name || "Authentic",
+    category: product.category?.name || "General",
+    subcategory: product.subCategory?.name || "",
+    price,
+    originalPrice,
+    discountPercent,
+    rating: product.reviewSummary?.averageRating || 0,
+    reviewsCount: product.reviewSummary?.reviewCount || 0,
+    inStock: product.stock > 0 || product.variants?.some((variant) => variant.stockQuantity > 0) || false,
+    stockQuantity: product.stock,
+    image,
+    hoverImage: getImageUrl(product.media?.[1]?.imageUrl) || image,
+    description: product.shortDescription || product.description || "",
+    volume: product.variants?.[0]?.volume ? `${product.variants[0].volume}ml` : "Standard",
+    tags: product.metadata?.metaKeywords || [],
+    isFeatured: product.isFeatured,
+    isNewArrival: true,
+    productType: product.productType,
+  };
+}

@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
+import PrivateRoute from "./PrivateRoute";
 import App from "../App";
 import NotFound from "../pages/NotFound";
 import Home from "../pages/Home";
@@ -22,6 +23,8 @@ import Terms from "@/pages/Terms";
 import PrivacyPolicy from "@/pages/PrivacyPolicy";
 import RefundPolicy from "@/pages/RefundPolicy";
 import DeliveryPolicy from "@/pages/DeliveryPolicy";
+import Assistant from "@/pages/Assistant";
+import AiTryOnStudio from "@/pages/AiTryOnStudio";
 
 import {
   AdminLayout,
@@ -35,8 +38,13 @@ import {
   ActivityLogsPage,
   ErrorLogsPage,
   NewsletterSubscribersPage,
+  SupportRequestsPage,
+  AiTryOnAdminPage,
 } from "@/AdminDashboard";
 import AddProductWizardPage from "@/AdminDashboard/pages/AddProductWizardPage";
+import SystemMaintenancePage from "@/AdminDashboard/pages/SystemMaintenancePage";
+import CouponManagementPage from "@/AdminDashboard/pages/CouponManagementPage";
+import PromoCarouselBannersPage from "@/AdminDashboard/pages/PromoCarouselBannersPage";
 
 import {
   UserLayout,
@@ -45,6 +53,7 @@ import {
   UserWishlistPage,
   UserProfilePage,
   UserPurchaseHistoryPage,
+  UserAiLooksPage,
 } from "@/UserDashboard";
 
 const routes = createBrowserRouter([
@@ -59,6 +68,14 @@ const routes = createBrowserRouter([
       {
         path: "/shop",
         element: <Shop />,
+      },
+      {
+        path: "/assistant",
+        element: <Assistant />,
+      },
+      {
+        path: "/ai-try-on",
+        element: <AiTryOnStudio />,
       },
       {
         path: "/products",
@@ -190,7 +207,7 @@ const routes = createBrowserRouter([
   /* User Dashboard */
   {
     path: "/user-dashboard",
-    element: <UserLayout />,
+    element: <PrivateRoute><UserLayout /></PrivateRoute>,
     children: [
       { index: true, element: <UserDashboardPage /> },
       { path: "dashboard", element: <UserDashboardPage /> },
@@ -198,6 +215,7 @@ const routes = createBrowserRouter([
       { path: "wishlist", element: <UserWishlistPage /> },
       { path: "profile", element: <UserProfilePage /> },
       { path: "history", element: <UserPurchaseHistoryPage /> },
+      { path: "ai-looks", element: <UserAiLooksPage /> },
     ],
   },
 
@@ -229,6 +247,7 @@ const routes = createBrowserRouter([
       { path: "orders", element: <OrdersPage /> },
       { path: "products", element: <ProductsPage /> },
       { path: "banners", element: <BannersPage /> },
+      { path: "promo-carousel", element: <PromoCarouselBannersPage /> },
       { path: "add-product", element: <AddProductWizardPage /> },
       { path: "inventory", element: <ProductsPage /> },
       { path: "categories", element: <CategoriesBrandsPage /> },
@@ -238,7 +257,11 @@ const routes = createBrowserRouter([
       { path: "activity-logs", element: <ActivityLogsPage /> },
       { path: "error-logs", element: <ErrorLogsPage /> },
       { path: "newsletter", element: <NewsletterSubscribersPage /> },
+      { path: "support", element: <SupportRequestsPage /> },
+      { path: "ai-try-on", element: <AiTryOnAdminPage /> },
       { path: "settings", element: <SettingsPage /> },
+      { path: "system-maintenance", element: <SystemMaintenancePage /> },
+      { path: "coupons", element: <CouponManagementPage /> },
       { path: "audit-log", element: <SettingsPage /> },
     ],
   },
