@@ -1,333 +1,235 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  Award,
+  Bath,
   ChevronRight,
-  LayoutGrid,
-  RotateCcw,
+  Flower2,
+  Gift,
+  Gem,
+  Headphones,
+  Heart,
+  House,
+  Leaf,
   Search,
   ShieldCheck,
   Sparkles,
+  Star,
+  Tag,
   Truck,
   X,
-  Gem,
-  Droplet,
+  type LucideIcon,
 } from "lucide-react";
-import { useGetStoreFilterOptionsQuery, StoreCategory } from "@/redux/features/storefront/storefrontApi";
+import categoryHero from "@/assets/categories/category-explorer-hero.png";
+import skincareImage from "@/assets/categories/cat-skincare.png";
+import personalCareImage from "@/assets/categories/cat-personalcare.png";
+import makeupImage from "@/assets/categories/cat-makeup.png";
+import lipCareImage from "@/assets/categories/cat-lipcare.png";
+import hairCareImage from "@/assets/categories/cat-haircare.png";
+import fragranceImage from "@/assets/categories/cat-fragrance.png";
+import foodSupplementsImage from "@/assets/categories/cat-foodsupps.png";
+import comboSetImage from "@/assets/categories/cat-comboset.png";
+import bodyCareImage from "@/assets/categories/cat-bodycare.png";
+import bagsImage from "@/assets/categories/cat-bags.png";
+import accessoriesImage from "@/assets/categories/cat-accessories.png";
+import { StoreCategory, useGetStoreCategoriesQuery } from "@/redux/features/storefront/storefrontApi";
 import { getImageUrl } from "@/utils/imageUrl";
 
-export const Categories: React.FC = () => {
-  const { data: filterRes, isLoading } = useGetStoreFilterOptionsQuery();
-  const categories: StoreCategory[] = filterRes?.data?.categories || [];
+const categoryVisuals = [
+  { match: /jewel|accessor|ring|necklace/i, image: accessoriesImage },
+  { match: /makeup|cosmetic/i, image: makeupImage },
+  { match: /skin/i, image: skincareImage },
+  { match: /hair/i, image: hairCareImage },
+  { match: /fragrance|perfume/i, image: fragranceImage },
+  { match: /bath|body/i, image: bodyCareImage },
+  { match: /lip/i, image: lipCareImage },
+  { match: /food|supplement|wellness/i, image: foodSupplementsImage },
+  { match: /gift|set|bundle/i, image: comboSetImage },
+  { match: /bag|lifestyle/i, image: bagsImage },
+  { match: /personal|care|beauty/i, image: personalCareImage },
+];
+const pastelTones = ["#F8D9E6", "#F8E9D9", "#E9E7F8", "#E4F2EA", "#FBE7E2", "#E8F0F6"];
 
+const getCategoryVisual = (name: string) => categoryVisuals.find((item) => item.match.test(name))?.image ?? skincareImage;
+const getCategoryIcon = (name: string): LucideIcon => {
+  if (/jewel|accessor|ring|necklace|earring/i.test(name)) return Gem;
+  if (/skin|beauty|cosmetic|makeup|lip/i.test(name)) return Sparkles;
+  if (/hair|fragrance|perfume/i.test(name)) return Flower2;
+  if (/bath|body/i.test(name)) return Bath;
+  if (/gift|set|bundle/i.test(name)) return Gift;
+  if (/lifestyle|home/i.test(name)) return House;
+  if (/organic|natural|food|wellness/i.test(name)) return Leaf;
+  return Tag;
+};
+
+const Categories: React.FC = () => {
+  const { data: response, isLoading, isError, refetch } = useGetStoreCategoriesQuery();
+  const categories: StoreCategory[] = response?.data ?? [];
+  const categorySectionRef = useRef<HTMLElement>(null);
+  const detailSectionRef = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
-  // Filter categories and their subcategories based on search and tab selection
-  const filteredCategories = useMemo(() => {
-    return categories
-      .filter((cat) => selectedCategory === "ALL" || cat.slug === selectedCategory)
-      .map((cat) => {
-        if (!searchQuery.trim()) return cat;
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase();
+  const visibleCategories = useMemo(() => categories.flatMap((category) => {
+    if (!normalizedQuery) return [category];
+    const matchingSubs = category.subCategories.filter((subcategory) => subcategory.name.toLocaleLowerCase().includes(normalizedQuery));
+    if (category.name.toLocaleLowerCase().includes(normalizedQuery)) return [category];
+    return matchingSubs.length ? [{ ...category, subCategories: matchingSubs }] : [];
+  }), [categories, normalizedQuery]);
 
-        const query = searchQuery.toLowerCase().trim();
-        const matchesCategory = cat.name.toLowerCase().includes(query);
-        const matchingSubcategories = (cat.subCategories || []).filter((sub) =>
-          sub.name.toLowerCase().includes(query)
-        );
+  const selectedCategory = visibleCategories.find((category) => category.id === selectedCategoryId) ?? visibleCategories[0];
+  const totalSubcategories = categories.reduce((sum, category) => sum + category.subCategories.length, 0);
 
-        if (matchesCategory) {
-          return cat;
-        }
+  useEffect(() => {
+    if (selectedCategoryId && !visibleCategories.some((category) => category.id === selectedCategoryId)) {
+      setSelectedCategoryId(null);
+    }
+  }, [selectedCategoryId, visibleCategories]);
 
-        return {
-          ...cat,
-          subCategories: matchingSubcategories,
-        };
-      })
-      .filter((cat) => {
-        if (!searchQuery.trim()) return true;
-        const query = searchQuery.toLowerCase().trim();
-        return (
-          cat.name.toLowerCase().includes(query) ||
-          (cat.subCategories && cat.subCategories.length > 0)
-        );
-      });
-  }, [categories, searchQuery, selectedCategory]);
-
-  const totalSubcategories = useMemo(() => {
-    return categories.reduce((sum, c) => sum + (c.subCategories?.length || 0), 0);
-  }, [categories]);
+  const selectCategory = (id: string) => {
+    setSelectedCategoryId(id);
+    window.setTimeout(() => detailSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
+  };
+  const scrollToCategories = () => categorySectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const resetCategories = () => {
+    setSearchQuery("");
+    setSelectedCategoryId(null);
+  };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#090D14] transition-colors duration-200">
-      {/* Hero Header */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#FFF0F7] via-[#FFF8FB] to-white dark:from-[#13101C] dark:via-[#0E0F18] dark:to-[#090D14] py-12 sm:py-16 border-b border-pink-100/70 dark:border-gray-800/80">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-8">
-          {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-6 font-medium">
-            <Link to="/" className="hover:text-[#C9005B] transition-colors">
-              Home
-            </Link>
-            <span>/</span>
-            <span className="text-gray-900 dark:text-white font-semibold">Categories</span>
-          </nav>
-
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#C9005B]/10 dark:bg-[#C9005B]/20 text-[#C9005B] dark:text-[#ff4995] mb-3">
-                <Sparkles size={14} /> Official Category Directory
-              </span>
-              <h1 className="text-3xl sm:text-5xl font-faustina font-bold text-gray-900 dark:text-white tracking-tight leading-tight">
-                All Categories & Collections
-              </h1>
-              <p className="mt-3 text-sm sm:text-base text-gray-600 dark:text-gray-300 leading-relaxed font-inter">
-                Browse authentic skincare formulations, clarifying dermatological solutions, and handcrafted fine jewelry across our curated collections.
-              </p>
-            </div>
-
-            {/* Quick Badges */}
-            <div className="flex flex-wrap gap-2.5">
-              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/90 dark:bg-gray-800/80 border border-pink-200/60 dark:border-gray-700 shadow-xs text-xs font-semibold text-gray-800 dark:text-gray-200">
-                <LayoutGrid size={16} className="text-[#C9005B]" />
-                <span>{categories.length} Primary Departments</span>
-              </div>
-              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/90 dark:bg-gray-800/80 border border-pink-200/60 dark:border-gray-700 shadow-xs text-xs font-semibold text-gray-800 dark:text-gray-200">
-                <ShieldCheck size={16} className="text-emerald-500" />
-                <span>{totalSubcategories} Specialized Lines</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Search & Category Filter Tabs */}
-          <div className="mt-8 pt-8 border-t border-pink-200/50 dark:border-gray-800 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
-            {/* Search Input */}
-            <div className="relative flex-1 max-w-md">
-              <Search
-                size={18}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500"
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search categories (e.g. Serums, Earrings, Toners)..."
-                className="w-full h-11 pl-10 pr-10 rounded-xl bg-white dark:bg-[#121824] border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:border-[#C9005B] focus:ring-1 focus:ring-[#C9005B] transition-all"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-
-            {/* Category Segmented Tabs */}
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-gray-800/70 text-xs font-semibold self-start md:self-auto overflow-x-auto max-w-full">
-              <button
-                onClick={() => setSelectedCategory("ALL")}
-                className={`px-3.5 py-2 rounded-lg transition-all shrink-0 ${
-                  selectedCategory === "ALL"
-                    ? "bg-white dark:bg-[#1C2433] text-[#C9005B] dark:text-[#ff4995] shadow-xs"
-                    : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-                }`}
-              >
-                All Collections
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.slug)}
-                  className={`px-3.5 py-2 rounded-lg transition-all shrink-0 flex items-center gap-1.5 ${
-                    selectedCategory === cat.slug
-                      ? "bg-white dark:bg-[#1C2433] text-[#C9005B] dark:text-[#ff4995] shadow-xs"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-                  }`}
-                >
-                  {cat.slug === "jewelry" ? <Gem size={14} /> : <Droplet size={14} />}
-                  <span>{cat.name}</span>
-                  {cat._count?.products ? (
-                    <span className="text-[10px] opacity-70">({cat._count.products})</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Categories Content Sections */}
-      <main className="max-w-[1360px] mx-auto px-4 sm:px-8 py-12 sm:py-16">
-        {isLoading ? (
-          <div className="space-y-12">
-            {[1, 2].map((i) => (
-              <div key={i} className="space-y-4">
-                <div className="h-10 w-48 bg-gray-100 dark:bg-gray-800 animate-pulse rounded-lg" />
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {[1, 2, 3, 4, 5].map((j) => (
-                    <div
-                      key={j}
-                      className="h-44 rounded-2xl bg-gray-100 dark:bg-gray-800 animate-pulse border border-gray-200 dark:border-gray-700"
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : filteredCategories.length > 0 ? (
-          <div className="space-y-14 sm:space-y-20">
-            {filteredCategories.map((category) => {
-              const isJewelry = category.slug === "jewelry";
-
-              return (
-                <section key={category.id} className="scroll-mt-24" id={category.slug}>
-                  {/* Category Header Card */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-8 border-b border-gray-200/80 dark:border-gray-800">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-md ${
-                          isJewelry
-                            ? "bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700"
-                            : "bg-gradient-to-br from-[#C9005B] via-[#B00050] to-[#700033]"
-                        }`}
-                      >
-                        {isJewelry ? <Gem size={22} /> : <Droplet size={22} />}
-                      </div>
-                      <div>
-                        <h2 className="text-2xl sm:text-3xl font-faustina font-bold text-gray-900 dark:text-white">
-                          {category.name}
-                        </h2>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                          {category.subCategories?.length || 0} Subcategories • {category._count?.products || 0} Published Products
-                        </p>
-                      </div>
-                    </div>
-
-                    <Link
-                      to={`/shop?category=${category.slug}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pink-50 dark:bg-pink-950/40 hover:bg-pink-100 dark:hover:bg-pink-900/50 text-[#C9005B] dark:text-[#ff4995] text-xs font-bold transition-all self-start sm:self-auto"
-                    >
-                      <span>Explore All {category.name}</span>
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
-
-                  {/* Subcategories Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-                    {category.subCategories?.map((sub) => (
-                      <Link
-                        key={sub.id}
-                        to={`/shop?category=${category.slug}&subcategory=${sub.slug}`}
-                        className="group relative flex flex-col items-center justify-between rounded-2xl border border-gray-200/80 dark:border-gray-800/90 bg-white dark:bg-[#121824] p-5 shadow-2xs hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 overflow-hidden text-center"
-                      >
-                        {/* Top subtle hover accent */}
-                        <div
-                          className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r opacity-0 group-hover:opacity-100 transition-opacity ${
-                            isJewelry
-                              ? "from-amber-400 to-amber-600"
-                              : "from-[#C9005B] to-[#ff4d82]"
-                          }`}
-                        />
-
-                        {/* Subcategory Image Capsule */}
-                        <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 p-1 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:border-[#C9005B]/40 transition-all duration-300">
-                          {sub.image ? (
-                            <img
-                              src={getImageUrl(sub.image)}
-                              alt={sub.name}
-                              className="w-full h-full object-cover rounded-full"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="w-full h-full rounded-full bg-pink-50 dark:bg-gray-700 flex items-center justify-center text-[#C9005B] font-bold text-lg">
-                              {sub.name.slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Name & Product Count */}
-                        <div className="w-full">
-                          <h3 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white group-hover:text-[#C9005B] dark:group-hover:text-[#ff3b88] transition-colors line-clamp-1">
-                            {sub.name}
-                          </h3>
-                          <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mt-1 block">
-                            {sub._count?.products ? `${sub._count.products} products` : "View catalog"}
-                          </span>
-                        </div>
-
-                        {/* Action link */}
-                        <div className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-[#C9005B] dark:text-[#ff4995] opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span>Browse</span>
-                          <ChevronRight size={12} />
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        ) : (
-          /* Empty Search State */
-          <div className="py-20 text-center rounded-3xl border border-dashed border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/30 max-w-lg mx-auto p-8">
-            <div className="w-16 h-16 rounded-full bg-pink-50 dark:bg-pink-950/40 text-[#C9005B] flex items-center justify-center mx-auto mb-4">
-              <Search size={28} />
-            </div>
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">
-              No matching categories found
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-5">
-              We couldn't find any category matching "{searchQuery}". Try a different keyword or reset filters.
+    <div className="min-h-screen bg-[#FDF6F9] pb-12 text-[#10102B]">
+      <div className="mx-auto max-w-[1520px] px-4 pt-3 sm:px-6 lg:px-8">
+        <section aria-labelledby="categories-hero-title" className="relative isolate flex min-h-[270px] items-center overflow-hidden rounded-[22px] bg-[#4c1421] bg-cover bg-[center_right] shadow-[0_5px_18px_rgba(74,24,42,0.12)] sm:min-h-[300px] lg:min-h-[315px]" style={{ backgroundImage: `url(${categoryHero})` }}>
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#4c1421]/35 via-[#4c1421]/10 to-transparent" />
+          <div className="max-w-[540px] px-6 py-9 text-white sm:px-10 lg:px-[72px]">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#ff8bac] sm:text-xs">Browse categories</p>
+            <h1 id="categories-hero-title" className="font-faustina text-[39px] font-semibold leading-[0.98] tracking-[-0.035em] sm:text-[49px] lg:text-[54px]">
+              Explore Our<br />Top <span className="font-semibold italic text-[#f4779e]">Categories</span>
+            </h1>
+            <p className="mt-4 max-w-[365px] text-sm leading-[1.5] text-white/95 sm:text-[15px]">
+              Find your favorite beauty, skincare, jewelry and lifestyle products — all in one place.
             </p>
-            <button
-              onClick={() => {
-                setSearchQuery("");
-                setSelectedCategory("ALL");
-              }}
-              className="px-5 py-2.5 rounded-xl bg-[#C9005B] hover:bg-[#A8004C] text-white text-xs font-bold transition-all shadow-xs"
-            >
-              Show All Categories
+            <button type="button" onClick={scrollToCategories} className="mt-4 inline-flex h-10 items-center gap-3 rounded-full bg-gradient-to-r from-[#f50060] to-[#e60050] px-6 text-sm font-bold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#682631]">
+              Shop by Category <ArrowRight size={17} />
             </button>
           </div>
-        )}
-
-        {/* Value Prop Badges */}
-        <section className="mt-16 sm:mt-24 pt-12 border-t border-gray-200/70 dark:border-gray-800 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="flex items-center gap-4 p-5 rounded-2xl bg-gradient-to-r from-pink-50/50 to-transparent dark:from-pink-950/20 dark:to-transparent border border-pink-100 dark:border-gray-800">
-            <div className="w-12 h-12 rounded-xl bg-[#C9005B]/10 text-[#C9005B] dark:text-[#ff4995] flex items-center justify-center shrink-0">
-              <ShieldCheck size={26} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-gray-900 dark:text-white">100% Genuine Guaranteed</h4>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Direct authorized sourcing from premier global brands.</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 p-5 rounded-2xl bg-gradient-to-r from-pink-50/50 to-transparent dark:from-pink-950/20 dark:to-transparent border border-pink-100 dark:border-gray-800">
-            <div className="w-12 h-12 rounded-xl bg-[#C9005B]/10 text-[#C9005B] dark:text-[#ff4995] flex items-center justify-center shrink-0">
-              <Truck size={26} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-gray-900 dark:text-white">Nationwide Express Delivery</h4>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Inside Dhaka 24-48 hours, all 64 districts within 72 hours.</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 p-5 rounded-2xl bg-gradient-to-r from-pink-50/50 to-transparent dark:from-pink-950/20 dark:to-transparent border border-pink-100 dark:border-gray-800">
-            <div className="w-12 h-12 rounded-xl bg-[#C9005B]/10 text-[#C9005B] dark:text-[#ff4995] flex items-center justify-center shrink-0">
-              <RotateCcw size={26} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-gray-900 dark:text-white">7-Day Hassle-Free Returns</h4>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Quick exchange or return for damaged or defective items.</p>
-            </div>
-          </div>
         </section>
-      </main>
+
+        <section aria-label="Shopping benefits" className="mt-3 grid grid-cols-2 overflow-hidden rounded-[18px] bg-[#FCEAF0] px-2 py-3 sm:px-4 lg:grid-cols-4 lg:py-3.5">
+          <Benefit icon={Award} title="Wide Range" description="Beauty, jewelry, lifestyle & more" />
+          <Benefit icon={Truck} title="Fast Delivery" description="Across Bangladesh" />
+          <Benefit icon={ShieldCheck} title="Secure Shopping" description="Safe & easy payments" />
+          <Benefit icon={Headphones} title="Dedicated Support" description="Always here to help" last />
+        </section>
+
+        <section ref={categorySectionRef} id="all-categories" className="mt-5 scroll-mt-24 grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5">
+          <aside className="rounded-[17px] border border-[#f1dce5] bg-white p-3 shadow-[0_2px_7px_rgba(54,22,38,0.035)] sm:p-4">
+            <button type="button" onClick={() => setSelectedCategoryId(null)} className={`mb-1 flex h-[44px] w-full items-center gap-3 rounded-[12px] px-3 text-left text-[13px] font-bold transition ${selectedCategoryId === null ? "bg-[#FCE5EE] text-[#df0758]" : "text-[#202039] hover:bg-[#fff4f8]"}`}>
+              <span className="text-[#f50060]"><GridIcon /></span> All Categories
+            </button>
+            {categories.length > 0 ? <div className="divide-y divide-[#f4e7ec]">
+              {categories.map((category) => {
+                const Icon = getCategoryIcon(category.name);
+                const active = selectedCategoryId === category.id;
+                return <button key={category.id} type="button" onClick={() => selectCategory(category.id)} className={`flex min-h-[45px] w-full items-center gap-3 px-2.5 py-2 text-left text-[12px] font-semibold transition ${active ? "text-[#e30059]" : "text-[#19192f] hover:text-[#e30059]"}`}>
+                  <Icon size={20} strokeWidth={1.8} className="shrink-0 text-[#f50060]" />
+                  <span className="min-w-0 flex-1 truncate">{category.name}</span><ChevronRight size={15} className={`shrink-0 transition ${active ? "translate-x-0.5 text-[#f50060]" : "text-[#202039]"}`} />
+                </button>;
+              })}
+            </div> : !isLoading && <p className="px-3 py-5 text-xs leading-5 text-[#778198]">No active categories are available yet.</p>}
+          </aside>
+
+          <div className="min-w-0">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1">
+              <div className="flex items-center gap-3"><h2 className="text-[23px] font-bold tracking-[-0.035em] sm:text-[26px]">All Categories</h2><span aria-label={`${categories.length} categories and ${totalSubcategories} subcategories`} className="rounded-full bg-[#fce4ee] px-3 py-1 text-xs font-bold text-[#c90050]">{categories.length} {categories.length === 1 ? "Category" : "Categories"}</span></div>
+              <label className="flex h-10 min-w-[220px] items-center gap-2 rounded-full border border-[#f0dfe5] bg-white px-3 text-[#7a8398] focus-within:border-[#e60050] focus-within:ring-2 focus-within:ring-[#e60050]/10">
+                <Search size={16} className="shrink-0" /><input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} aria-label="Search categories" placeholder="Search categories..." className="min-w-0 flex-1 bg-transparent text-xs text-[#10102b] outline-none placeholder:text-[#82889a]" />
+                {searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear search" className="hover:text-[#c90050]"><X size={14} /></button>}
+              </label>
+            </div>
+
+            {isLoading ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6">{Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[0.94] animate-pulse rounded-[16px] border border-[#f1dce5] bg-white" />)}</div>
+              : isError ? <div className="rounded-[16px] border border-[#f3c8d4] bg-[#fff4f6] p-8 text-center"><p className="font-semibold text-[#9d174d]">We couldn’t load categories.</p><button type="button" onClick={() => void refetch()} className="mt-3 rounded-full bg-[#e60050] px-5 py-2 text-sm font-bold text-white">Retry</button></div>
+                : visibleCategories.length > 0 ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-[repeat(auto-fit,minmax(122px,1fr))]">
+                  {visibleCategories.map((category, index) => <CategoryTile key={category.id} category={category} fallback={getCategoryVisual(category.name)} tone={pastelTones[index % pastelTones.length]} selected={selectedCategory?.id === category.id} onClick={() => setSelectedCategoryId(category.id)} />)}
+                </div> : <EmptyCategories searchQuery={searchQuery} onReset={resetCategories} />}
+          </div>
+
+          {selectedCategory && <section ref={detailSectionRef} className="min-w-0 rounded-[18px] border border-[#f1dce5] bg-white p-3.5 shadow-[0_3px_12px_rgba(75,28,51,0.045)] sm:p-4 lg:col-start-2" aria-labelledby="selected-category-title">
+            <div className="grid gap-3 sm:grid-cols-[168px_minmax(0,1fr)] sm:gap-5">
+              <div className="relative h-[145px] overflow-hidden rounded-[12px] bg-[#fbe3eb] sm:h-[180px]">
+                <CategoryImage src={selectedCategory.image} fallback={getCategoryVisual(selectedCategory.name)} alt={selectedCategory.name} className="h-full w-full object-cover" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 id="selected-category-title" className="text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">{selectedCategory.name}</h2>
+                  <span className="rounded-full bg-[#FCE4EE] px-2.5 py-1 text-[10px] font-bold text-[#c90050]">{selectedCategory.subCategories.length} Subcategories</span>
+                </div>
+                <p className="mt-1 text-[12px] leading-[1.5] text-[#59627b]">Explore the categories and products available in {selectedCategory.name}.</p>
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                  {selectedCategory.subCategories.map((subcategory) => <Link key={subcategory.id} to={`/shop?category=${encodeURIComponent(selectedCategory.slug)}&subcategory=${encodeURIComponent(subcategory.slug)}`} className="group flex min-h-[112px] flex-col items-center justify-between overflow-hidden rounded-[13px] bg-[#FCEEF3] px-2 pb-2 pt-1.5 text-center transition hover:-translate-y-0.5 hover:bg-[#fbe4ed]">
+                    <div className="h-[65px] w-full overflow-hidden rounded-[9px] bg-white/60"><CategoryImage src={subcategory.image} fallback={getCategoryVisual(subcategory.name) || getCategoryVisual(selectedCategory.name)} alt={subcategory.name} className="h-full w-full object-contain mix-blend-multiply transition duration-200 group-hover:scale-105" /></div>
+                    <span className="mt-1 line-clamp-2 text-[10px] font-bold leading-[1.25] text-[#17172c] group-hover:text-[#c90050]">{subcategory.name}</span>
+                    <span className="sr-only">{subcategory._count?.products ?? 0} products</span>
+                  </Link>)}
+                  {selectedCategory.subCategories.length === 0 && <div className="col-span-full flex min-h-[112px] items-center justify-center rounded-[13px] bg-[#FCEEF3] px-4 text-center text-xs text-[#778198]">No subcategories have been added to this category yet.</div>}
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 flex justify-end">
+              <Link to={`/shop?category=${encodeURIComponent(selectedCategory.slug)}`} className="inline-flex h-9 items-center gap-2 rounded-full border border-[#fa2c72] px-4 text-xs font-bold text-[#d50055] transition hover:bg-[#fff2f7]">View All Products <ArrowRight size={14} /></Link>
+            </div>
+          </section>}
+
+          <section className="min-w-0 lg:col-start-2" aria-labelledby="popular-categories-title">
+            <h2 id="popular-categories-title" className="mb-2 text-[20px] font-bold tracking-[-0.03em] sm:text-[22px]">Popular Categories</h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+              {[
+                { label: "Trending", icon: Sparkles, to: "/shop?sort=popularity" },
+                { label: "Best Selling", icon: StarIcon, to: "/shop?sort=bestselling" },
+                { label: "Most Loved", icon: Heart, to: "/shop?sort=rating" },
+                { label: "New Arrival", icon: NewIcon, to: "/shop?sort=newest" },
+                { label: "On Offer", icon: Tag, to: "/shop?filter=featured" },
+                { label: "Organic & Natural", icon: Leaf, to: "/shop?search=organic" },
+              ].map(({ label, icon: Icon, to }) => <Link key={label} to={to} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-[#f1dce5] bg-white px-3 text-xs font-bold text-[#23233a] shadow-[0_2px_5px_rgba(77,26,51,0.04)] transition hover:border-[#e9a4bd] hover:text-[#d90058]"><Icon size={18} className="text-[#f50060]" />{label}</Link>)}
+            </div>
+          </section>
+        </section>
+      </div>
     </div>
   );
 };
+
+const CategoryTile: React.FC<{ category: StoreCategory; fallback: string; tone: string; selected: boolean; onClick: () => void }> = ({ category, fallback, tone, selected, onClick }) => {
+  const Icon = getCategoryIcon(category.name);
+  return <button type="button" onClick={onClick} aria-pressed={selected} className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[16px] border bg-white text-left shadow-[0_2px_5px_rgba(67,23,48,0.055)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(100,25,60,0.1)] ${selected ? "border-2 border-[#ff0060]" : "border-[#f1dce5]"}`}>
+    <div className="relative aspect-[1.12] w-full overflow-hidden" style={{ backgroundColor: tone }}><CategoryImage src={category.image} fallback={fallback} alt={category.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.035]" /><span className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#e9005d] shadow-sm"><Icon size={15} /></span></div>
+    <span className="flex min-h-[48px] w-full items-center justify-center px-2 py-2 text-center text-[11px] font-bold leading-[1.25] text-[#111329] sm:text-xs">{category.name}</span>
+  </button>;
+};
+
+const CategoryImage: React.FC<{ src?: string | null; fallback: string; alt: string; className: string }> = ({ src, fallback, alt, className }) => {
+  const primary = getImageUrl(src);
+  const [imageSrc, setImageSrc] = useState(primary || fallback);
+  useEffect(() => setImageSrc(primary || fallback), [primary, fallback]);
+  return <img src={imageSrc} alt={alt} loading="lazy" className={className} onError={() => { if (imageSrc !== fallback) setImageSrc(fallback); }} />;
+};
+
+const Benefit: React.FC<{ icon: LucideIcon; title: string; description: string; last?: boolean }> = ({ icon: Icon, title, description, last }) => (
+  <div className={`flex min-h-[52px] items-center gap-3 px-3 py-2 sm:px-5 lg:justify-center ${!last ? "lg:border-r lg:border-[#d8b9c5]" : ""}`}>
+    <Icon size={29} strokeWidth={1.8} className="shrink-0 text-[#f50060]" />
+    <span className="min-w-0"><strong className="block text-[13px] leading-5 text-[#17172c]">{title}</strong><small className="block text-[11px] leading-4 text-[#5f667b]">{description}</small></span>
+  </div>
+);
+
+const EmptyCategories: React.FC<{ searchQuery: string; onReset: () => void }> = ({ searchQuery, onReset }) => (
+  <div className="rounded-[16px] border border-dashed border-[#ecd9e1] bg-white px-5 py-12 text-center"><Search size={24} className="mx-auto mb-2 text-[#e9005d]" /><p className="font-semibold">{searchQuery ? "No matching categories found" : "No categories available yet"}</p><p className="mt-1 text-sm text-[#788095]">{searchQuery ? `No category or subcategory matches “${searchQuery}”.` : "Active categories will appear here when they are added in Admin."}</p>{searchQuery && <button type="button" onClick={onReset} className="mt-3 text-sm font-bold text-[#c90050] hover:underline">Clear search</button>}</div>
+);
+
+const GridIcon: React.FC = () => <span className="grid grid-cols-2 gap-[2px]">{Array.from({ length: 4 }, (_, index) => <span key={index} className="h-[6px] w-[6px] rounded-[1px] border-[1.5px] border-current" />)}</span>;
+const StarIcon: LucideIcon = Star;
+const NewIcon: LucideIcon = Sparkles;
 
 export default Categories;
