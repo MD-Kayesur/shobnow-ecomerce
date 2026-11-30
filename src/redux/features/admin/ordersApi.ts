@@ -10,19 +10,34 @@ export type AdminStoreOrder = {
   currencyCode: string;
   recipientName: string;
   recipientPhone: string;
+  recipientEmail?: string | null;
   createdAt: string;
   city: string;
   addressLine: string;
-  user: { id: string; name: string; email: string };
+  user: { id: string; name: string; email: string } | null;
   items: Array<{ productName: string; quantity: number; lineTotal: string | number }>;
 };
-type OrdersPage = { data: AdminStoreOrder[]; meta: { page: number; limit: number; total: number; totalPages: number } };
+export type AdminOrdersQuery = { status?: string; search?: string; page?: number; limit?: number };
+export type AdminOrderSummary = {
+  totalOrders: number;
+  paidRevenue: number;
+  awaitingConfirmation: number;
+  paymentReview: number;
+  paymentConfirmed: number;
+  readyForDelivery: number;
+  cancelled: number;
+};
+type OrdersPage = { data: AdminStoreOrder[]; meta: { page: number; limit: number; total: number; totalPages: number; hasNextPage: boolean; hasPreviousPage: boolean } };
 type ApiResponse<T> = { data: T; message?: string };
 
 export const ordersApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    getAdminOrders: build.query<OrdersPage, { status?: string; limit?: number }>({
+    getAdminOrders: build.query<OrdersPage, AdminOrdersQuery>({
       query: (params) => ({ url: "/admin/orders", params }),
+      providesTags: ["Orders"],
+    }),
+    getAdminOrderSummary: build.query<ApiResponse<AdminOrderSummary>, void>({
+      query: () => "/admin/orders/summary",
       providesTags: ["Orders"],
     }),
     confirmOrderCall: build.mutation<ApiResponse<AdminStoreOrder>, string>({
@@ -36,4 +51,4 @@ export const ordersApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetAdminOrdersQuery, useConfirmOrderCallMutation, useStartConfirmedOrderMutation } = ordersApi;
+export const { useGetAdminOrdersQuery, useGetAdminOrderSummaryQuery, useConfirmOrderCallMutation, useStartConfirmedOrderMutation } = ordersApi;

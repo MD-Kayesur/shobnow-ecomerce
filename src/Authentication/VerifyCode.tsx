@@ -221,7 +221,22 @@ const VerifyCode = () => {
         sessionStorage.removeItem("auth_otp_resend_at");
         sessionStorage.removeItem("auth_otp_challenge_id");
         toast.success("Your email is verified. Welcome to Shop Now!");
-        navigate(normalizedUser.role === "admin" ? "/admin-dashboard" : "/user-dashboard");
+        const authReturn = sessionStorage.getItem("shopnow_auth_return");
+        let destination = normalizedUser.role === "admin" ? "/admin-dashboard" : "/user-dashboard";
+        let destinationState: unknown;
+        let returnToCheckout = false;
+        if (authReturn) {
+          try {
+            const parsed = JSON.parse(authReturn) as { path?: string; checkoutState?: unknown };
+            if (parsed.path === "/checkout") {
+              destination = parsed.path;
+              destinationState = parsed.checkoutState;
+              returnToCheckout = true;
+            }
+          } catch { /* Ignore invalid return state. */ }
+        }
+        if (!returnToCheckout) sessionStorage.removeItem("shopnow_auth_return");
+        navigate(destination, { state: destinationState, replace: true });
       }
     } catch (error: unknown) {
       if (isInvalidOtpError(error)) {
