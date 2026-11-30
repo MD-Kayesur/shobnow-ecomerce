@@ -25,6 +25,8 @@ import RefundPolicy from "@/pages/RefundPolicy";
 import DeliveryPolicy from "@/pages/DeliveryPolicy";
 import Assistant from "@/pages/Assistant";
 import AiTryOnStudio from "@/pages/AiTryOnStudio";
+import Brands from "@/pages/Brands";
+import Categories from "@/pages/Categories";
 
 import {
   AdminLayout,
@@ -91,6 +93,18 @@ const routes = createBrowserRouter([
       },
       {
         path: "/category/:categorySlug",
+        element: <Shop />,
+      },
+      {
+        path: "/categories",
+        element: <Categories />,
+      },
+      {
+        path: "/brands",
+        element: <Brands />,
+      },
+      {
+        path: "/brand/:brandSlug",
         element: <Shop />,
       },
       {
