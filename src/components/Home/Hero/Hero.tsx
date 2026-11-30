@@ -1,6 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useGetHomepageBannersQuery } from "@/redux/features/banner/bannerApi";
 import { getImageUrl } from "@/utils/imageUrl";
 
@@ -19,6 +18,16 @@ export const Hero: React.FC = () => {
   const secBanner4 = secondaryBanners.find((b) => b.position === 4) || secondaryBanners[3];
 
   const totalPrimaryDots = primaryBanners.length;
+
+  useEffect(() => {
+    if (totalPrimaryDots < 2) return;
+
+    const timer = window.setInterval(() => {
+      setActiveDot((current) => (current + 1) % totalPrimaryDots);
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, [totalPrimaryDots]);
 
   if (!isLoading && banners.length === 0) {
     return (
@@ -78,80 +87,47 @@ export const Hero: React.FC = () => {
                 )}
               </div>
 
-              {/* Slide Navigation Arrows and Pagination Dots */}
+              {/* Automatic slide indicator */}
               {totalPrimaryDots > 1 && (
-                <div className="flex items-center justify-between pb-1 pt-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setActiveDot((prev) => (prev > 0 ? prev - 1 : totalPrimaryDots - 1));
-                    }}
-                    className="w-8 h-8 rounded-full bg-[#C9005B] hover:bg-[#A8004C] text-white flex items-center justify-center shadow-md transition-all cursor-pointer active:scale-90"
-                    aria-label="Previous slide"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    {Array.from({ length: totalPrimaryDots }).map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setActiveDot(idx)}
-                        className={`transition-all duration-300 rounded-full cursor-pointer ${
-                          activeDot === idx
-                            ? "w-7 h-2 bg-[#C9005B] shadow-xs"
-                            : "w-2 h-2 bg-white/50 hover:bg-white/80"
-                        }`}
-                        aria-label={`Go to slide ${idx + 1}`}
-                      />
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setActiveDot((prev) => (prev < totalPrimaryDots - 1 ? prev + 1 : 0));
-                    }}
-                    className="w-8 h-8 rounded-full bg-[#C9005B] hover:bg-[#A8004C] text-white flex items-center justify-center shadow-md transition-all cursor-pointer active:scale-90"
-                    aria-label="Next slide"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
+                <div className="flex items-center justify-center gap-2 pb-1 pt-2" role="img" aria-label={`Slide ${activeDot + 1} of ${totalPrimaryDots}`}>
+                  {Array.from({ length: totalPrimaryDots }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`transition-all duration-300 rounded-full ${
+                        activeDot === idx
+                          ? "w-7 h-2 bg-[#C9005B] shadow-xs"
+                          : "w-2 h-2 bg-white/50"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ))}
                 </div>
               )}
             </div>
           </div>
 
           {/* 2. First Secondary Banner (~35% width) */}
-          <div className="lg:col-span-4 group relative rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 h-[380px] sm:h-[440px] lg:h-[480px] bg-gradient-to-b from-[#13072B] via-[#1E093D] to-[#2E0B5B] flex flex-col justify-between p-6 sm:p-7 text-white">
+          <div className="lg:col-span-4 group relative rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 h-[380px] sm:h-[440px] lg:h-[480px] bg-[#FFE3F2] p-6 sm:p-7">
             {secBanner1 ? (
-              <Link to={secBanner1.targetUrl || "/shop"} className="block w-full h-full flex flex-col justify-between">
-                {/* Top Text Content */}
-                <div className="relative z-10 text-center flex flex-col items-center">
+              <Link to={secBanner1.targetUrl || "/shop"} aria-label={secBanner1.title || "Shop promotion"} className="flex h-full w-full flex-col justify-between">
+                <div className="relative z-10 flex flex-col items-center text-center">
                   {secBanner1.title && (
-                    <span className="text-xs sm:text-sm font-semibold tracking-wide text-white/90">
+                    <span className="text-xs font-semibold tracking-wide text-[#5B1738] sm:text-sm">
                       {secBanner1.title}
                     </span>
                   )}
                   {secBanner1.subtitle && (
-                    <div className="inline-block mt-2 px-3.5 py-0.5 rounded-full text-[11px] font-bold bg-[#381368] text-[#E0C6FF] border border-[#6B2BB8] shadow-sm">
+                    <div className="mt-1 text-[11px] font-medium text-[#80566B] sm:text-xs">
                       {secBanner1.subtitle}
                     </div>
                   )}
                 </div>
-
-                {/* Bottom Visual Shot */}
                 {secBanner1.image && (
-                  <div className="relative z-10 w-full flex-1 min-h-[220px] rounded-2xl overflow-hidden mt-3">
+                  <div className="relative z-10 mt-3 min-h-[220px] w-full flex-1 overflow-hidden rounded-2xl">
                     <img
                       src={getImageUrl(secBanner1.image)}
                       alt={secBanner1.title || "Banner"}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                      className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                     />
                   </div>
                 )}

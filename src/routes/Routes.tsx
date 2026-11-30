@@ -24,6 +24,8 @@ import RefundPolicy from "@/pages/RefundPolicy";
 import DeliveryPolicy from "@/pages/DeliveryPolicy";
 import Assistant from "@/pages/Assistant";
 import AiTryOnStudio from "@/pages/AiTryOnStudio";
+import Brands from "@/pages/Brands";
+import Categories from "@/pages/Categories";
 
 import {
   AdminLayout,
@@ -43,6 +45,7 @@ import {
 import AddProductWizardPage from "@/AdminDashboard/pages/AddProductWizardPage";
 import SystemMaintenancePage from "@/AdminDashboard/pages/SystemMaintenancePage";
 import CouponManagementPage from "@/AdminDashboard/pages/CouponManagementPage";
+import PromoCarouselBannersPage from "@/AdminDashboard/pages/PromoCarouselBannersPage";
 
 import {
   UserLayout,
@@ -89,6 +92,18 @@ const routes = createBrowserRouter([
       },
       {
         path: "/category/:categorySlug",
+        element: <Shop />,
+      },
+      {
+        path: "/categories",
+        element: <Categories />,
+      },
+      {
+        path: "/brands",
+        element: <Brands />,
+      },
+      {
+        path: "/brand/:brandSlug",
         element: <Shop />,
       },
       {
@@ -245,6 +260,7 @@ const routes = createBrowserRouter([
       { path: "orders", element: <OrdersPage /> },
       { path: "products", element: <ProductsPage /> },
       { path: "banners", element: <BannersPage /> },
+      { path: "promo-carousel", element: <PromoCarouselBannersPage /> },
       { path: "add-product", element: <AddProductWizardPage /> },
       { path: "inventory", element: <ProductsPage /> },
       { path: "categories", element: <CategoriesBrandsPage /> },

@@ -6,11 +6,15 @@ import {
   Linkedin,
   Instagram,
   Twitter,
+  ChevronRight,
 } from "lucide-react";
 import SSLCommerzPaymentSection from "./SSLCommerzPaymentSection";
 import shobNowLogo from "@/assets/Logo/shobnow-logo.png";
+import { useGetStoreFilterOptionsQuery } from "@/redux/features/storefront/storefrontApi";
 
 export const Footer: React.FC = () => {
+  const { data: filterRes } = useGetStoreFilterOptionsQuery();
+  const categories = filterRes?.data?.categories || [];
   return (
     <footer className="w-full bg-[#FFFCFE] dark:bg-[#080B11] pt-12 sm:pt-16 pb-12 font-inter border-t border-pink-50 dark:border-gray-800 transition-colors duration-200">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-8">
@@ -54,52 +58,70 @@ export const Footer: React.FC = () => {
 
           {/* 3 Nav Columns: Categories, Useful Links, Pages */}
           <div className="w-full lg:flex-1 grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-10 lg:gap-16">
-            {/* Column 2: Categories */}
+            {/* Column 2: Categories (Dynamic from API) */}
             <div className="flex flex-col gap-3.5">
               <h4 className="text-[#1B1E23] dark:text-white text-lg font-faustina font-semibold leading-[21.6px]">
                 Categories
               </h4>
               <ul className="flex flex-col gap-2">
-                <li>
-                  <Link to="/shop?category=skin-care" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Skin care solution
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/shop?category=melasma" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Melasma Solution
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/shop?category=student-pack" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Student Pack
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/shop?category=hair-care" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Hair Care
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/shop?category=combo-set" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Combo Set
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/shop?category=food-supps" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Supplement
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/shop?category=makeup" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Makeup
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/shop?category=accessories" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
-                    Accessories
-                  </Link>
-                </li>
+                {categories.length > 0 ? (
+                  <>
+                    {categories.map((cat) => (
+                      <React.Fragment key={cat.id}>
+                        <li>
+                          <Link
+                            to={`/shop?category=${cat.slug}`}
+                            className="text-[#1B1E23] dark:text-white text-sm font-semibold leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors flex items-center justify-between group"
+                          >
+                            <span>{cat.name}</span>
+                            <span className="text-[11px] font-normal text-gray-400 dark:text-gray-500 group-hover:text-[#A20E4C]">
+                              {cat._count?.products ? `${cat._count.products} items` : ""}
+                            </span>
+                          </Link>
+                        </li>
+                        {/* Display top 2 subcategories for each category */}
+                        {cat.subCategories?.slice(0, 3).map((sub) => (
+                          <li key={sub.id} className="pl-2">
+                            <Link
+                              to={`/shop?category=${cat.slug}&subcategory=${sub.slug}`}
+                              className="text-[#33373F] dark:text-gray-400 text-xs font-normal leading-[19px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors flex items-center gap-1"
+                            >
+                              <span className="text-gray-300 dark:text-gray-600">•</span>
+                              <span>{sub.name}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </React.Fragment>
+                    ))}
+                    <li className="pt-1.5">
+                      <Link
+                        to="/categories"
+                        className="text-[#C9005B] dark:text-[#ff3b88] text-xs font-bold hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>View All Categories</span>
+                        <ChevronRight size={13} />
+                      </Link>
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li>
+                      <Link to="/shop?category=cosmetics" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
+                        Cosmetics & Skincare
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/shop?category=jewelry" className="text-[#33373F] dark:text-gray-400 text-sm font-normal leading-[21px] hover:text-[#A20E4C] dark:hover:text-[#FF4D82] transition-colors">
+                        Fine Jewelry
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/categories" className="text-[#C9005B] text-xs font-bold hover:underline">
+                        All Categories →
+                      </Link>
+                    </li>
+                  </>
+                )}
               </ul>
             </div>
 

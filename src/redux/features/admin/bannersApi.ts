@@ -99,6 +99,10 @@ export const bannersApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { id }) => [{ type: "Banners", id }, { type: "Banners", id: "LIST" }],
     }),
+    deleteAdminBanner: build.mutation<{ success: boolean; message?: string }, string>({
+      query: (id) => ({ url: `/admin/banners/${id}`, method: "DELETE" }),
+      invalidatesTags: (_result, _error, id) => [{ type: "Banners", id }, { type: "Banners", id: "LIST" }],
+    }),
   }),
 });
 
@@ -107,4 +111,5 @@ export const {
   useGetAdminBannerQuery,
   useCreateAdminBannerMutation,
   useUpdateAdminBannerMutation,
+  useDeleteAdminBannerMutation,
 } = bannersApi;
