@@ -50,7 +50,26 @@ export interface NewsletterSubscribeResponse { success: boolean; statusCode: num
 export interface ApiPage<T> { data: T[]; meta?: { page: number; limit: number; total: number; totalPages: number } }
 export interface StoreProductQuery { page?: number; limit?: number; search?: string; category?: string; subcategory?: string; brand?: string; minPrice?: number; maxPrice?: number; inStock?: boolean; onSale?: boolean; minRating?: number; sort?: string; productCategory?: string; jewelryCategory?: string; tryOnEligible?: boolean; productIds?: string }
 type Envelope<T> = { data: T };
-interface WishlistPage { data: Array<{ id: string; product: { id: string } }>; meta?: { page: number; limit: number; total: number; totalPages: number } }
+export interface WishlistEntry {
+  id: string;
+  createdAt: string;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    shortDescription?: string | null;
+    price: number | string;
+    salePrice?: number | string | null;
+    stock: number;
+    status: string;
+    isActive: boolean;
+    isDeleted: boolean;
+    productCategory?: string | null;
+    brand?: { id: string; name: string; slug: string } | null;
+    media: Array<{ imageUrl: string; thumbnailUrl?: string | null; altText?: string | null }>;
+  };
+}
+interface WishlistPage { data: WishlistEntry[]; meta?: { page: number; limit: number; total: number; totalPages: number } }
 export type OrderRequest = {
   items: Array<{ productId: string; variantId?: string; quantity: number }>;
   recipientName: string; recipientPhone: string; recipientEmail?: string;

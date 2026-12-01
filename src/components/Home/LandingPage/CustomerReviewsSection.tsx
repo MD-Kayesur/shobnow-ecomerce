@@ -18,7 +18,12 @@ export const CustomerReviewsSection: React.FC = () => {
 
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
-      const scrollAmount = direction === "left" ? -360 : 360;
+      const firstCard = scrollRef.current.querySelector<HTMLElement>("article");
+      const scrollAmount = (firstCard?.offsetWidth ?? 320) + 16;
+      if (direction === "left") {
+        scrollRef.current.scrollBy({ left: -scrollAmount, behavior: "smooth" });
+        return;
+      }
       scrollRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
@@ -116,7 +121,7 @@ export const CustomerReviewsSection: React.FC = () => {
             {reviews.map((review) => (
               <article
                 key={review.id}
-                className="snap-start shrink-0 w-[300px] sm:w-[360px] md:w-[390px] rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#121824] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
+                className="snap-start shrink-0 w-[calc(100vw-44px)] max-w-[300px] sm:w-[360px] sm:max-w-none md:w-[390px] rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#121824] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   {/* Top: Star rating & Date */}

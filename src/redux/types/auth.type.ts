@@ -77,6 +77,7 @@ export type OtpActionResponse = {
 
 export type ForgotPasswordRequest = { email: string };
 export type ResetPasswordRequest = { resetToken: string; newPassword: string };
+export type ChangePasswordRequest = { oldPassword: string; newPassword: string };
 
 export type LoginRequest = {
   email: string;

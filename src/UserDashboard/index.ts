@@ -10,5 +10,4 @@ export { default as UserAiLooksPage } from "./pages/UserAiLooksPage";
 export { default as UserSidebar } from "./components/UserSidebar";
 export { default as UserDashboardNavbar } from "./components/UserDashboardNavbar";
 export { default as Dashboard } from "./components/Dashboard";
-export { default as DashboardCard } from "./components/DashboardCard";
 

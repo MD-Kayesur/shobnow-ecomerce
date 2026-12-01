@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Heart, ShoppingCart, Star, Trash2, Wallet, Package, Sparkles } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks/redux-hook";
 import { addToCart, removeFromCart, selectCartItems, selectCartSubtotal } from "@/redux/features/cart/cartSlice";
-import { MOCK_PRODUCTS } from "@/data/data";
+import { mapStoreProductToUi, useGetMyOrdersQuery, useGetStoreProductsQuery, useGetWishlistQuery } from "@/redux/features/storefront/storefrontApi";
 import { useCurrentUser } from "@/redux/features/auth/authSlice";
 import augustBanner from "@/assets/banners/hero-spray-banner.jpg";
 
@@ -13,7 +13,12 @@ const Dashboard: React.FC = () => {
   const user = useAppSelector(useCurrentUser);
   const cartItems = useAppSelector(selectCartItems);
   const cartSubtotal = useAppSelector(selectCartSubtotal);
-  const products = MOCK_PRODUCTS.filter((product) => product.inStock).slice(0, 4);
+  const { data: productResponse } = useGetStoreProductsQuery({ page: 1, limit: 4, sort: "popular", inStock: true });
+  const { data: ordersResponse } = useGetMyOrdersQuery();
+  const { data: wishlistResponse } = useGetWishlistQuery();
+  const products = (productResponse?.data || []).map(mapStoreProductToUi);
+  const orderCount = ordersResponse?.data?.length || 0;
+  const wishlistCount = wishlistResponse?.meta?.total ?? wishlistResponse?.data?.length ?? 0;
   const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
 
   return (
@@ -28,10 +33,10 @@ const Dashboard: React.FC = () => {
       </section>
 
       <section className="sn-stat-grid" aria-label="Account overview">
-        <Link to="/user-dashboard/orders" className="sn-stat-card"><span className="sn-stat-icon"><Package /></span><span><small>Total orders</small><b>—</b><em>View your order history</em></span></Link>
-        <Link to="/user-dashboard/profile" className="sn-stat-card"><span className="sn-stat-icon"><Wallet /></span><span><small>Wallet balance</small><b>—</b><em>Wallet details</em></span></Link>
-        <Link to="/user-dashboard/wishlist" className="sn-stat-card"><span className="sn-stat-icon"><Heart /></span><span><small>Wishlist items</small><b>—</b><em>Saved favorites</em></span></Link>
-        <Link to="/user-dashboard/orders" className="sn-stat-card"><span className="sn-stat-icon"><Star /></span><span><small>Your savings</small><b>—</b><em>From completed orders</em></span></Link>
+        <Link to="/user-dashboard/orders" className="sn-stat-card"><span className="sn-stat-icon"><Package /></span><span><small>Total orders</small><b>{orderCount}</b><em>View your order history</em></span></Link>
+        <Link to="/user-dashboard/profile" className="sn-stat-card"><span className="sn-stat-icon"><Wallet /></span><span><small>Account</small><b>Profile</b><em>Manage your details</em></span></Link>
+        <Link to="/user-dashboard/wishlist" className="sn-stat-card"><span className="sn-stat-icon"><Heart /></span><span><small>Wishlist items</small><b>{wishlistCount}</b><em>Saved favorites</em></span></Link>
+        <Link to="/user-dashboard/history" className="sn-stat-card"><span className="sn-stat-icon"><Star /></span><span><small>Purchase history</small><b>{ordersResponse?.data?.filter((order) => order.status === "DELIVERY_CONFIRMED").length || 0}</b><em>Delivered orders</em></span></Link>
       </section>
 
       <div className="sn-dashboard-columns">
