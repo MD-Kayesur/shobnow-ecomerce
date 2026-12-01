@@ -20,7 +20,7 @@ import {
   selectCartTotalCount,
 } from "@/redux/features/cart/cartSlice";
 import { NAV_SUB_ITEMS as subNavItems } from "@/data/shopData";
-import { useGetPromoBarQuery, useGetStoreFilterOptionsQuery, StoreCategory } from "@/redux/features/storefront/storefrontApi";
+import { useGetPromoBarQuery, useGetStoreFilterOptionsQuery } from "@/redux/features/storefront/storefrontApi";
 import shobNowLogo from "@/assets/Logo/shobnow-logo.png";
 import CategoriesModal from "./CategoriesModal";
 

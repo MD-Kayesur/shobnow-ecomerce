@@ -4,13 +4,13 @@ import {
   PRICE_LIMITS,
   Product,
   ShopFilterState,
-  SHOP_BANNERS,
 } from "@/data/shopData";
 import FigmaShopSidebar from "@/components/Shop/FigmaShopSidebar";
 import FigmaShopProductCard from "@/components/Shop/FigmaShopProductCard";
 import { toShopCardProduct } from "@/components/Shop/shopProductCardMapper";
 import ProductQuickViewModal from "@/components/Shop/ProductQuickViewModal";
 import NewsletterVIP from "@/components/Home/LandingPage/NewsletterVIP";
+import PromoCarouselBanner from "@/components/Home/LandingPage/PromoCarouselBanner";
 import { ChevronLeft, ChevronRight, PackageSearch, SlidersHorizontal, Grid2X2, List, Star, Leaf, Gem, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { useAddWishlistItemMutation, useGetStoreFilterOptionsQuery, useGetStoreProductsQuery, useGetWishlistQuery, useRemoveWishlistItemMutation } from "@/redux/features/storefront/storefrontApi";
@@ -18,16 +18,6 @@ import { useAppSelector } from "@/redux/hooks/redux-hook";
 
 export const Shop: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-
-  // Banner Carousel State
-  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveBannerIndex((prev) => (prev + 1) % SHOP_BANNERS.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Filter State
   const initialCategory = searchParams.get("category") || "";
@@ -182,36 +172,8 @@ export const Shop: React.FC = () => {
 
   return (
     <div className="w-full bg-[#FDFBF9] dark:bg-[#090D14] text-gray-900 dark:text-gray-100 min-h-screen transition-colors duration-200">
-      {/* 1. TOP CAROUSEL BANNER (Exact Figma: width 1360, height 234, borderRadius: 24, 4 dots) */}
-      <section className="w-full pt-6 sm:pt-8 pb-4">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-8">
-          <div className="relative w-full h-[180px] sm:h-[234px] rounded-[24px] overflow-hidden bg-[#E9EBEE] dark:bg-gray-800 shadow-xs select-none">
-            {/* Banner Image */}
-            <img
-              src={SHOP_BANNERS[activeBannerIndex].image}
-              alt={SHOP_BANNERS[activeBannerIndex].alt}
-              className="w-full h-full object-cover object-center transition-all duration-700"
-            />
-
-            {/* 4 Pagination Dots at Bottom Center (Exact Figma: left: 647, top: 202, gap: 6) */}
-            <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-2 z-20">
-              {SHOP_BANNERS.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setActiveBannerIndex(idx)}
-                  className={`w-3 h-3 rounded-full transition-all duration-300 cursor-pointer shadow-xs ${
-                    activeBannerIndex === idx
-                      ? "bg-[#FDFDFD] scale-110"
-                      : "bg-[#272A31]/60 hover:bg-[#272A31]/90"
-                  }`}
-                  aria-label={`Go to slide ${idx + 1}`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* The Shop carousel is managed through the Promo Carousel admin screen. */}
+      <PromoCarouselBanner />
 
       {/* Mobile Filters Toggle Button */}
       <div className="lg:hidden max-w-[1360px] mx-auto px-4 py-2">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft, BadgeCheck, Camera, Check, ChevronDown, CircleHelp, Download, Gem,
+  ArrowLeft, BadgeCheck, Camera, Check, ChevronDown, CircleHelp, Download,
   Expand, Heart, ImagePlus, LoaderCircle, LockKeyhole, Minus, Plus, RefreshCw,
   Search, ShieldCheck, ShoppingCart, Sparkles, Star, Trash2, Truck, X,
 } from "lucide-react";
@@ -16,16 +16,111 @@ import { useAppDispatch, useAppSelector } from "@/redux/hooks/redux-hook";
 
 const API = import.meta.env.VITE_API_ENDPOINT || "http://localhost:4001/api/v1";
 const ORIGIN = API.replace(/\/api\/v\d+\/?$/, "");
-const ALLOWED = ["EARRING", "RING", "NECKLACE", "PENDANT", "BRACELET", "WATCH"];
+const ALLOWED = ["EARRING", "RING", "NECKLACE", "PENDANT", "BRACELET", "ANKLET", "WATCH"];
 const money = (value: number | string) => `৳${Number(value || 0).toLocaleString("en-BD", { maximumFractionDigits: 2 })}`;
 const imageUrl = (url?: string | null) => !url ? "" : /^https?:\/\//i.test(url) ? url : `${ORIGIN}${url.startsWith("/") ? "" : "/"}${url}`;
 const productImage = (item: StoreProduct) => imageUrl(item.media?.find((media) => media.isPrimary)?.imageUrl || item.media?.[0]?.imageUrl);
 const categoryOf = (item?: StoreProduct | null) => String(item?.jewelryDetails?.category || "").toUpperCase();
-const isEligible = (item: StoreProduct) => item.productCategory === "JEWELRY" && ALLOWED.includes(categoryOf(item)) && !!item.tryOnAssets?.length;
-const assetCoversVariant = (item: StoreProduct, variantId?: string) => !!item.tryOnAssets?.some((asset) => !asset.variantId || asset.variantId === variantId);
+const isEligible = (item: StoreProduct) => item.productCategory === "JEWELRY" && ALLOWED.includes(categoryOf(item)) && Boolean(productImage(item));
+const assetCoversVariant = (item: StoreProduct, variantId?: string) => Boolean(productImage(item)) || !!item.tryOnAssets?.some((asset) => !asset.variantId || asset.variantId === variantId);
 const messageFor = (error: unknown) => {
   const data = error as { data?: { message?: string | string[] } };
   return Array.isArray(data?.data?.message) ? data.data.message.join(" ") : data?.data?.message || "Please try again.";
+};
+
+const JewelryCategoryIcon = ({ category }: { category: string }) => {
+  let illustration;
+  switch (category) {
+    case "ANKLET":
+      illustration = <>
+        <path d="M14 4v12c0 4 2 7 6 9l7 2.5c3.5 1.2 5 3.2 5 6.5" fill="#fff1dc" stroke="#b47c26" />
+        <path d="M22 4v12c0 3.2-1.1 5.7-3.2 7.7" stroke="#b47c26" />
+        <path d="M14 16.5c2.2 1 5.2 1.2 8.1.4" stroke="#e7468c" strokeWidth="2.6" />
+        <circle cx="14.4" cy="17" r="1.3" fill="#f1c665" stroke="none" />
+        <path d="m20 18 1.5 2 1.5-2-1.5-1.5z" fill="#e7468c" stroke="#e7468c" />
+      </>;
+      break;
+    case "NECKLACE":
+      illustration = <>
+        <path d="M8 5c1.7 9 4.6 17.1 12 21 7.4-3.9 10.3-12 12-21" stroke="#c9952e" strokeWidth="2.3" />
+        <path d="M20 25.5v3" stroke="#e7468c" />
+        <path d="m20 28.5-4.2 4.2L20 37l4.2-4.3z" fill="#ffd2e3" stroke="#e7468c" />
+        <circle cx="8" cy="5" r="1.4" fill="#f4d17f" stroke="none" />
+        <circle cx="32" cy="5" r="1.4" fill="#f4d17f" stroke="none" />
+      </>;
+      break;
+    case "EARRING":
+      illustration = <>
+        <path d="M11 7a4 4 0 1 1 8 0c0 2.3-1.6 3.7-4 4.6v2" stroke="#c9952e" strokeWidth="2" />
+        <path d="M12 14h6l-3 3.4z" fill="#ffe3a1" stroke="#c9952e" />
+        <path d="M23 7a4 4 0 1 1 8 0c0 2.3-1.6 3.7-4 4.6v2" stroke="#e7468c" strokeWidth="2" />
+        <path d="M24 14h6l-3 3.4z" fill="#ffd2e3" stroke="#e7468c" />
+        <path d="M15 18v5m12-5v5" stroke="#b47c26" />
+        <circle cx="15" cy="26" r="3.2" fill="#ffe3a1" stroke="#c9952e" />
+        <circle cx="27" cy="26" r="3.2" fill="#ffd2e3" stroke="#e7468c" />
+        <path d="m15 30 2.4 3.2L15 36l-2.4-2.8z" fill="#fff1dc" stroke="#c9952e" />
+        <path d="m27 30 2.4 3.2L27 36l-2.4-2.8z" fill="#fff1dc" stroke="#e7468c" />
+      </>;
+      break;
+    case "BRACELET":
+      illustration = <>
+        <ellipse cx="20" cy="20" rx="13.5" ry="8" transform="rotate(-18 20 20)" fill="#fff7e7" stroke="#c9952e" strokeWidth="2.4" />
+        <path d="m30.5 13.3 2.4-1.4m-1.1 4.1 2.5-.5" stroke="#c9952e" />
+        <circle cx="12" cy="22.7" r="2" fill="#ffd2e3" stroke="#e7468c" />
+        <circle cx="19.5" cy="19.8" r="2" fill="#ffe3a1" stroke="#c9952e" />
+        <circle cx="26.2" cy="17.3" r="2" fill="#ffd2e3" stroke="#e7468c" />
+        <path d="m19 23 2 2.2 2-2.2-2-2z" fill="#e7468c" stroke="#e7468c" />
+      </>;
+      break;
+    case "RING":
+      illustration = <>
+        <ellipse cx="20" cy="25.5" rx="11" ry="5.5" fill="#fff4d9" stroke="#c9952e" strokeWidth="2.5" />
+        <path d="M13 24c2.7 2.1 11.3 2.1 14 0" stroke="#fff" strokeWidth="1.3" />
+        <path d="m20 6-6 8 6 8 6-8z" fill="#ffd2e3" stroke="#e7468c" strokeWidth="1.7" />
+        <path d="M14 14h12M20 6v16" stroke="#fff" strokeWidth="1.2" />
+        <path d="M17 22.3h6" stroke="#c9952e" strokeWidth="2" />
+      </>;
+      break;
+    case "PENDANT":
+      illustration = <>
+        <path d="M10 4c1.2 10 3.8 17 10 20 6.2-3 8.8-10 10-20" stroke="#c9952e" strokeWidth="2" />
+        <path d="M17.5 23.5 20 27l2.5-3.5" stroke="#e7468c" />
+        <path d="m20 27-5 5 5 5 5-5z" fill="#ffd2e3" stroke="#e7468c" strokeWidth="1.8" />
+        <path d="M15 32h10m-5-5v10" stroke="#fff" strokeWidth="1.2" />
+      </>;
+      break;
+    case "BROOCH":
+      illustration = <>
+        <path d="M20 5v27" stroke="#c9952e" strokeWidth="2" />
+        <path d="m20 6 3.2 7.2 7.8.6-5.9 5 1.8 7.4-6.9-4-6.9 4 1.8-7.4-5.9-5 7.8-.6z" fill="#ffd2e3" stroke="#e7468c" strokeWidth="1.6" />
+        <circle cx="20" cy="17" r="3" fill="#ffe3a1" stroke="#c9952e" />
+        <path d="m17 32 3 4 3-4" fill="#fff1dc" stroke="#c9952e" />
+      </>;
+      break;
+    case "WATCH":
+      illustration = <>
+        <path d="m15 4 2 8m6-8-2 8m-6 16-2 8m10-8 2 8" stroke="#c9952e" strokeWidth="2" />
+        <rect x="11" y="11" width="18" height="18" rx="6" fill="#fff7e7" stroke="#c9952e" strokeWidth="2" />
+        <circle cx="20" cy="20" r="5.5" fill="#ffd2e3" stroke="#e7468c" />
+        <path d="M20 16.5v3.8l2.5 1.5" stroke="#9e174d" strokeWidth="1.7" />
+        <circle cx="30.5" cy="18" r="1.2" fill="#e7468c" stroke="none" />
+      </>;
+      break;
+    default:
+      illustration = <>
+        <path d="M8 16h24v17H8z" fill="#fff1dc" stroke="#c9952e" strokeWidth="2" />
+        <path d="M7 16 11 8h18l4 8M20 8v25" stroke="#c9952e" strokeWidth="2" />
+        <path d="m20 19 2 3 3 .5-2.3 2.2.5 3.3-3.2-1.7-3.2 1.7.5-3.3-2.3-2.2 3-.5z" fill="#ffd2e3" stroke="#e7468c" />
+      </>;
+  }
+
+  return (
+    <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-[#fffaf3] via-[#fff4f8] to-[#ffe7f1] shadow-[inset_0_0_0_1px_rgba(233,0,104,.08)]" aria-hidden="true">
+      <svg viewBox="0 0 40 40" className="h-8 w-8" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
+        {illustration}
+      </svg>
+    </span>
+  );
 };
 
 type LookResult = {
@@ -52,7 +147,7 @@ export default function AiTryOnStudio() {
   const [selectedProductId, setSelectedProductId] = useState(routeProductId);
   const [selectedVariantId, setSelectedVariantId] = useState(params.get("variantId") || "");
   const [activeCategory, setActiveCategory] = useState("");
-  const [activeTab, setActiveTab] = useState("Similar Products");
+  const [activeTab, setActiveTab] = useState("All Products");
   const [sortBy, setSortBy] = useState("popularity");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -84,14 +179,13 @@ export default function AiTryOnStudio() {
   const productQuery = useGetStoreProductQuery(productSlug, { skip: !productSlug });
   const { data: wishlistData } = useGetWishlistQuery(undefined, { skip: !user });
   const wishedProductIds = useMemo(() => new Set((wishlistData?.data || []).map((row) => row.product?.id)), [wishlistData]);
-  const categoryOptionsQuery = useGetStoreProductsQuery({ page: 1, limit: 50, productCategory: "JEWELRY", tryOnEligible: true, inStock: true, sort: "best-selling" });
+  const categoryOptionsQuery = useGetStoreProductsQuery({ page: 1, limit: 50, productCategory: "JEWELRY", inStock: true, sort: "best-selling" });
   const selectedFromList = useGetStoreProductsQuery({
     page,
     limit: 24,
     search: debouncedSearch || undefined,
     productCategory: "JEWELRY",
-    tryOnEligible: true,
-    jewelryCategory: activeCategory || (activeTab === "Similar Products" ? categoryOf(productQuery.data?.data) : undefined),
+    jewelryCategory: activeTab === "All Products" ? undefined : activeCategory || undefined,
     brand: brand || undefined,
     minPrice: minPrice ? Number(minPrice) : undefined,
     maxPrice: maxPrice ? Number(maxPrice) : undefined,
@@ -103,7 +197,7 @@ export default function AiTryOnStudio() {
   const [catalogProducts, setCatalogProducts] = useState<StoreProduct[]>([]);
   const productList = catalogProducts;
   const linkedProduct = productQuery.data?.data;
-  const selectedProduct = productList.find((item) => item.id === selectedProductId) || (linkedProduct?.id === selectedProductId ? linkedProduct : null) || linkedProduct || null;
+  const selectedProduct = productList.find((item) => item.id === selectedProductId && isEligible(item)) || (linkedProduct && (!selectedProductId || linkedProduct.id === selectedProductId) && isEligible(linkedProduct) ? linkedProduct : null);
   const variants = useMemo(() => {
     if (!selectedProduct) return [];
     const eligibleVariants = selectedProduct.variants.filter((variant) => assetCoversVariant(selectedProduct, variant.id));
@@ -129,7 +223,12 @@ export default function AiTryOnStudio() {
     const timer = window.setTimeout(() => { setDebouncedSearch(search.trim()); setPage(1); }, 250);
     return () => window.clearTimeout(timer);
   }, [search]);
-  useEffect(() => { setPage(1); setCatalogProducts([]); }, [activeTab, activeCategory, brand, debouncedSearch, maxPrice, minPrice, sortBy, wishlistData]);
+  useEffect(() => { setPage(1); setCatalogProducts([]); }, [activeTab, activeCategory, brand, debouncedSearch, maxPrice, minPrice, sortBy]);
+  useEffect(() => {
+    if (activeTab !== "Wishlist") return;
+    setPage(1);
+    setCatalogProducts([]);
+  }, [activeTab, wishlistData]);
   useEffect(() => {
     const incoming = selectedFromList.currentData?.data;
     if (!incoming) return;
@@ -139,7 +238,6 @@ export default function AiTryOnStudio() {
       return [...rows, ...incoming.filter((item) => !known.has(item.id))];
     });
   }, [page, selectedFromList.currentData]);
-  useEffect(() => { if (selectedProductId && !activeCategory && categoryOf(selectedProduct)) setActiveCategory(categoryOf(selectedProduct)); }, [activeCategory, selectedProduct, selectedProductId]);
   useEffect(() => {
     if (!selectedProduct) return;
     const fromRoute = params.get("variantId");
@@ -155,11 +253,11 @@ export default function AiTryOnStudio() {
   useEffect(() => () => { previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url)); }, []);
 
   const displayedProducts = useMemo(() => {
-    let items = productList.filter(isEligible).filter((item) => {
+    let items = productList.filter((item) => {
       const category = categoryOf(item);
       const price = Number(item.salePrice ?? item.price);
       const inStock = item.variants.length ? item.variants.some((variant) => variant.stockQuantity > 0) : item.stock > 0;
-      if (activeCategory && category !== activeCategory) return false;
+      if (activeTab !== "All Products" && activeCategory && category !== activeCategory) return false;
       if (minPrice && price < Number(minPrice)) return false;
       if (maxPrice && price > Number(maxPrice)) return false;
       if (brand && item.brand?.name !== brand) return false;
@@ -172,9 +270,10 @@ export default function AiTryOnStudio() {
     }
     return items;
   }, [activeCategory, activeTab, brand, maxPrice, minPrice, productList, selectedProduct, wishedProductIds]);
-  const brandOptions = useMemo(() => [...new Set(productList.filter(isEligible).map((item) => item.brand?.name).filter((name): name is string => !!name))].sort(), [productList]);
-  const availableCategories = useMemo(() => [...new Set((categoryOptionsQuery.currentData?.data || []).filter(isEligible).map(categoryOf))], [categoryOptionsQuery.currentData]);
-  const titleForCategory = (category: string) => ({ EARRING: "Earrings", RING: "Ring", NECKLACE: "Necklace", PENDANT: "Pendant", BRACELET: "Bracelet", WATCH: "Watch" }[category] || category.toLowerCase());
+  const brandOptions = useMemo(() => [...new Set(productList.map((item) => item.brand?.name).filter((name): name is string => !!name))].sort(), [productList]);
+  const availableCategories = useMemo(() => [...new Set((categoryOptionsQuery.currentData?.data || []).map(categoryOf).filter(Boolean))], [categoryOptionsQuery.currentData]);
+  const titleForCategory = (category: string) => ({ EARRING: "Earrings", RING: "Ring", NECKLACE: "Necklace", PENDANT: "Pendant", BRACELET: "Bracelet", ANKLET: "Anklet", WATCH: "Watch" }[category] || category.toLowerCase());
+  const iconForCategory = (category: string) => <JewelryCategoryIcon category={category} />;
 
   const choosePhoto = (file?: File) => {
     setError("");
@@ -186,7 +285,7 @@ export default function AiTryOnStudio() {
   };
 
   const generateLook = async (sourcePhoto = photo, productForLook = selectedProduct, variantForLook = selectedVariant) => {
-    if (!sourcePhoto || !consent || !productForLook || !token || processing || (productForLook.variants.length > 0 && !variantForLook) || !assetCoversVariant(productForLook, variantForLook?.id)) return;
+    if (!sourcePhoto || !consent || !productForLook || processing || (productForLook.variants.length > 0 && !variantForLook) || !assetCoversVariant(productForLook, variantForLook?.id)) return;
     setError("");
     const originalUrl = URL.createObjectURL(sourcePhoto);
     previewUrlsRef.current.push(originalUrl);
@@ -210,10 +309,10 @@ export default function AiTryOnStudio() {
   useEffect(() => {
     const generated = session?.images?.find((image) => !seenGeneratedIds.current.has(image.id));
     const pending = pendingGenerationRef.current;
-    if (session?.status !== "COMPLETED" || !generated || !token || !pending) return;
+    if (session?.status !== "COMPLETED" || !generated || !pending) return;
     let live = true;
     seenGeneratedIds.current.add(generated.id);
-    void fetch(`${ORIGIN}${generated.url}`, { headers: { Authorization: `Bearer ${token}` }, credentials: "include" })
+    void fetch(`${ORIGIN}${generated.url}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined, credentials: "include" })
       .then(async (response) => { if (!response.ok) throw new Error("The private preview could not be loaded."); return response.blob(); })
       .then((blob) => {
         const previewUrl = URL.createObjectURL(blob);
@@ -281,10 +380,13 @@ export default function AiTryOnStudio() {
   };
   const openAssistant = () => navigate("/assistant", { state: { initialPrompt: `I am trying ${selectedProduct?.name || "jewelry"}${selectedVariant?.variantName ? ` (${selectedVariant.variantName})` : ""}. Suggest matching jewelry from the available catalog and identify yourself as an AI stylist.`, productName: selectedProduct?.name } });
   const selectProductForTryOn = (item: StoreProduct) => {
+    if (!isEligible(item)) {
+      toast.info("This product needs a supported jewelry category and a product image before try-on.");
+      return;
+    }
     const variant = item.variants.find((choice) => choice.isDefault && assetCoversVariant(item, choice.id)) || item.variants.find((choice) => assetCoversVariant(item, choice.id)) || item.variants[0];
     setSelectedProductId(item.id);
     setSelectedVariantId(variant?.id || "");
-    setActiveCategory(categoryOf(item));
     window.setTimeout(() => document.getElementById("try-on-controls")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
   };
 
@@ -320,7 +422,7 @@ export default function AiTryOnStudio() {
           <button type="button" aria-expanded={photoTipsOpen} onClick={() => setPhotoTipsOpen((open) => !open)} className="flex w-full items-center justify-between text-left text-sm font-extrabold"><span className="inline-flex items-center gap-2"><Sparkles size={16} className="text-[#e90068]"/>Photo Tips</span><ChevronDown size={16} className={`transition-transform ${photoTipsOpen ? "rotate-180" : ""}`}/></button>
           {photoTipsOpen && <ul className="mt-3 space-y-2 text-xs leading-5 text-slate-700">{[categoryGuide, "Use clear natural or bright lighting.", "Keep the target area uncovered; avoid heavy filters."].map((tip) => <li key={tip} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-emerald-600"/>{tip}</li>)}</ul>}
         </section>
-        <section className="mt-4"><h3 className="mb-2.5 text-sm font-extrabold">Try Another Category</h3><div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-3">{availableCategories.map((category) => <button key={category} type="button" aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)} className={`flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-semibold transition ${activeCategory === category ? "border-[#e90068] bg-[#fff0f6] text-[#c90061] shadow-sm" : "border-[#f2e6ec] bg-white text-slate-700 hover:border-pink-300"}`}><Gem size={19}/>{titleForCategory(category)}</button>)}</div></section>
+        <section className="mt-4"><h3 className="mb-2.5 text-sm font-extrabold">Try Another Category</h3><div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-3">{availableCategories.map((category) => <button key={category} type="button" aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)} className={`flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-semibold transition ${activeCategory === category ? "border-[#e90068] bg-[#fff0f6] text-[#c90061] shadow-sm" : "border-[#f2e6ec] bg-white text-slate-700 hover:border-pink-300"}`}>{iconForCategory(category)}{titleForCategory(category)}</button>)}</div></section>
         <p className="mt-4 flex items-start gap-2 text-[10px] leading-4 text-slate-500"><LockKeyhole size={13} className="mt-0.5 shrink-0"/>Your photo is processed privately for this preview. It is not used for ads or model training.</p>
       </aside>
 
@@ -343,7 +445,7 @@ export default function AiTryOnStudio() {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#f3e7ed] pt-3">
               <div className="flex max-w-full gap-2 overflow-x-auto">{results.map((result) => <div key={result.id} className="flex shrink-0 flex-col items-center gap-1"><button type="button" onClick={() => setActiveResultId(result.id)} aria-label={`Show ${result.product.name} result`} className={`h-[62px] w-[62px] overflow-hidden rounded-xl border-2 ${currentPreview.id === result.id ? "border-[#e90068]" : "border-transparent"}`}><img src={result.previewUrl} alt="" className="h-full w-full object-cover"/></button><label className="flex cursor-pointer items-center gap-1 text-[9px] text-slate-500"><input type="checkbox" checked={compareResultIds.includes(result.id)} onChange={() => toggleCompareResult(result.id)} disabled={!compareResultIds.includes(result.id) && compareResultIds.length >= 4} className="h-3 w-3 accent-[#e90068]"/>Compare</label></div>)}</div>
-              <div className="ml-auto flex flex-wrap gap-2">{compareResultIds.length >= 2 && <button type="button" onClick={() => setCompareOpen(true)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e90068] bg-white px-3 text-xs font-bold text-[#c90061]">Compare {compareResultIds.length}</button>}{currentPreview && <><button type="button" onClick={() => void generateLook(currentPreview.sourceFile, currentPreview.product, currentPreview.product.variants.find((item) => item.id === currentPreview.variantId))} disabled={processing} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#f0cddd] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-[#fff5f9] disabled:opacity-50"><RefreshCw size={14}/>Try Again</button><button type="button" onClick={() => void removeResult(currentPreview)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#f0cddd] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-[#fff5f9]"><Trash2 size={14}/>Delete</button><button type="button" onClick={() => void saveResult()} disabled={saveState.isLoading} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e90068] bg-white px-3 text-xs font-bold text-[#c90061] hover:bg-[#fff3f8]"><Heart size={14}/>Save My Look</button><button type="button" onClick={() => downloadResult(currentPreview)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e90068] bg-white px-3 text-xs font-bold text-[#c90061] hover:bg-[#fff3f8]"><Download size={14}/>Download</button><button type="button" onClick={addSelectedLookToCart} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-4 text-xs font-extrabold text-white shadow-sm"><ShoppingCart size={15}/>Add to Cart</button></>}</div>
+              <div className="ml-auto flex flex-wrap gap-2">{compareResultIds.length >= 2 && <button type="button" onClick={() => setCompareOpen(true)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e90068] bg-white px-3 text-xs font-bold text-[#c90061]">Compare {compareResultIds.length}</button>}{currentPreview && <><button type="button" onClick={() => void generateLook(currentPreview.sourceFile, currentPreview.product, currentPreview.product.variants.find((item) => item.id === currentPreview.variantId))} disabled={processing} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#f0cddd] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-[#fff5f9] disabled:opacity-50"><RefreshCw size={14}/>Try Again</button><button type="button" onClick={() => void removeResult(currentPreview)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#f0cddd] bg-white px-3 text-xs font-bold text-slate-700 hover:bg-[#fff5f9]"><Trash2 size={14}/>Delete</button>{user ? <button type="button" onClick={() => void saveResult()} disabled={saveState.isLoading} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e90068] bg-white px-3 text-xs font-bold text-[#c90061] hover:bg-[#fff3f8]"><Heart size={14}/>Save My Look</button> : <Link to="/login" className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e90068] bg-white px-3 text-xs font-bold text-[#c90061] hover:bg-[#fff3f8]"><Heart size={14}/>Sign in to save</Link>}<button type="button" onClick={() => downloadResult(currentPreview)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#e90068] bg-white px-3 text-xs font-bold text-[#c90061] hover:bg-[#fff3f8]"><Download size={14}/>Download</button><button type="button" onClick={addSelectedLookToCart} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-4 text-xs font-extrabold text-white shadow-sm"><ShoppingCart size={15}/>Add to Cart</button></>}</div>
             </div>
           </> : <div className="grid min-h-[420px] place-items-center rounded-[17px] bg-gradient-to-br from-[#fff6fa] via-white to-[#fff0f6] px-5 text-center sm:min-h-[520px]">
             <div className="max-w-md"><span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#ffe7f2] text-[#e90068]"><Sparkles size={28}/></span><h2 className="mt-4 text-2xl font-extrabold sm:text-3xl">Discover your next look</h2><p className="mt-2 text-sm leading-6 text-slate-600">Upload your photo and choose an eligible jewelry product to preview how it may look on you.</p><button type="button" onClick={() => uploadRef.current?.click()} className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-5 text-sm font-extrabold text-white"><ImagePlus size={18}/>Upload Your Photo</button><div className="mt-5 flex flex-wrap justify-center gap-4 text-xs text-slate-500"><span className="inline-flex items-center gap-1"><ShieldCheck size={15} className="text-[#e90068]"/>Private processing</span><span className="inline-flex items-center gap-1"><Truck size={15} className="text-[#e90068]"/>Real catalog products</span></div></div>
@@ -357,14 +459,14 @@ export default function AiTryOnStudio() {
           {selectedProduct?.productCategory === "COSMETICS" && <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">This cosmetics product is selected. Cosmetics virtual try-on is not enabled yet; AI preview generation currently supports approved jewelry products.</p>}
           {selectedProduct?.productCategory === "JEWELRY" && selectedProduct.variants.length > 0 && <label className="mt-3 block max-w-sm text-xs font-bold text-slate-600">Variation<select value={selectedVariant?.id || ""} onChange={(event) => setSelectedVariantId(event.target.value)} className="mt-1.5 h-10 w-full rounded-xl border border-[#eadde5] bg-white px-3 text-sm font-medium outline-none focus:border-[#e90068]">{variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.variantName}{variant.color ? ` · ${variant.color}` : ""} · {money(variant.sellingPrice)}</option>)}</select></label>}
           <label className="mt-3 flex cursor-pointer items-start gap-2 text-[11px] leading-5 text-slate-600"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 accent-[#e90068]"/>I agree to send this photo to our AI provider for a private try-on preview.</label>
-          {!user && <p className="mt-3 rounded-xl bg-[#fff4f8] p-3 text-xs text-slate-600">Sign in is required to securely generate and save a private preview. <Link to="/login" state={{ from: `/ai-try-on?${params.toString()}` }} className="font-extrabold text-[#c90061] underline">Sign in</Link></p>}
-          <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center"><button type="button" disabled={!photo || !consent || !selectedProduct || (variants.length > 0 && !selectedVariant) || !user || processing || !assetCoversVariant(selectedProduct, selectedVariant?.id)} onClick={() => void generateLook()} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-5 text-sm font-extrabold text-white shadow-[0_7px_18px_rgba(233,0,104,.18)] disabled:cursor-not-allowed disabled:opacity-45"><Sparkles size={18}/>{processing ? stageLabels[loadingStage] : "Generate My Look"}</button><button type="button" onClick={openAssistant} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#f0cddd] bg-white px-4 text-sm font-bold text-[#c90061] hover:bg-[#fff4f8]"><Sparkles size={16}/>Ask AI Stylist</button></div>
+          {!user && <p className="mt-3 rounded-xl bg-[#fff4f8] p-3 text-xs text-slate-600">Your preview stays private to this browser and expires automatically. Sign in only if you want to save it to My AI Looks.</p>}
+          <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center"><button type="button" disabled={!photo || !consent || !selectedProduct || (variants.length > 0 && !selectedVariant) || processing || !assetCoversVariant(selectedProduct, selectedVariant?.id)} onClick={() => void generateLook()} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-5 text-sm font-extrabold text-white shadow-[0_7px_18px_rgba(233,0,104,.18)] disabled:cursor-not-allowed disabled:opacity-45"><Sparkles size={18}/>{processing ? stageLabels[loadingStage] : "Generate My Look"}</button><button type="button" onClick={openAssistant} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#f0cddd] bg-white px-4 text-sm font-bold text-[#c90061] hover:bg-[#fff4f8]"><Sparkles size={16}/>Ask AI Stylist</button></div>
         </section>
       </section>
 
       <aside className="min-w-0 self-start rounded-[22px] border border-[#f1dfe8] bg-white p-4 shadow-[0_5px_18px_rgba(34,19,34,.045)] xl:sticky xl:top-[92px] xl:max-h-[calc(100vh-112px)] xl:overflow-y-auto">
-        <div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-extrabold">Find Your Perfect Look</h2><p className="mt-1 text-xs text-slate-500">Products from the live ShobNow catalog</p></div><Link to="/user-dashboard/ai-looks" className="shrink-0 rounded-full bg-[#fff0f6] px-2.5 py-1.5 text-[10px] font-bold text-[#c90061]">My AI Looks</Link></div>
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">{["Similar Products", "Best Sellers", "New Arrivals", "Offers", "Wishlist"].map((tab) => <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-bold ${activeTab === tab ? "bg-gradient-to-r from-[#f74c9b] to-[#e90068] text-white" : "bg-[#f6f3f5] text-slate-700 hover:bg-pink-50"}`}>{tab}</button>)}</div>
+        <div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-extrabold">Find Your Perfect Look</h2><p className="mt-1 text-xs text-slate-500">{displayedProducts.length} products · {displayedProducts.filter(isEligible).length} ready for try-on</p></div><Link to="/user-dashboard/ai-looks" className="shrink-0 rounded-full bg-[#fff0f6] px-2.5 py-1.5 text-[10px] font-bold text-[#c90061]">My AI Looks</Link></div>
+        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">{["All Products", "Similar Products", "Best Sellers", "New Arrivals", "Offers", "Wishlist"].map((tab) => <button key={tab} type="button" aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)} className={`shrink-0 rounded-full px-3 py-2 text-[10px] font-bold ${activeTab === tab ? "bg-gradient-to-r from-[#f74c9b] to-[#e90068] text-white" : "bg-[#f6f3f5] text-slate-700 hover:bg-pink-50"}`}>{tab}</button>)}</div>
         <label className="mt-3 flex h-10 items-center gap-2 rounded-full border border-[#f0e2e9] bg-white px-3 focus-within:border-[#e90068]"><Search size={15} className="text-slate-500"/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search jewelry..." className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-slate-400"/></label>
         <details className="group mt-2"><summary className="flex cursor-pointer list-none items-center justify-between py-2 text-xs font-bold text-slate-600">Filters &amp; Sort <ChevronDown size={15} className="transition group-open:rotate-180"/></summary><div className="grid grid-cols-2 gap-2 pb-2"><input aria-label="Minimum price" inputMode="numeric" value={minPrice} onChange={(event) => setMinPrice(event.target.value.replace(/\D/g, ""))} placeholder="Min ৳" className="h-9 rounded-lg border border-[#f0e2e9] px-2 text-xs outline-none focus:border-[#e90068]"/><input aria-label="Maximum price" inputMode="numeric" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value.replace(/\D/g, ""))} placeholder="Max ৳" className="h-9 rounded-lg border border-[#f0e2e9] px-2 text-xs outline-none focus:border-[#e90068]"/><select aria-label="Filter by brand" value={brand} onChange={(event) => setBrand(event.target.value)} className="h-9 rounded-lg border border-[#f0e2e9] bg-white px-2 text-xs"><option value="">All brands</option>{brandOptions.map((item) => <option key={item}>{item}</option>)}</select><select aria-label="Sort products" value={sortBy} onChange={(event) => setSortBy(event.target.value)} className="h-9 rounded-lg border border-[#f0e2e9] bg-white px-2 text-xs"><option value="popularity">Popularity</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></div></details>
         <div className="mt-2 space-y-2.5">{displayedProducts.map((item) => {
@@ -374,15 +476,15 @@ export default function AiTryOnStudio() {
           const rating = Number(item.reviewSummary?.averageRating || 0);
           const reviews = Number(item.reviewSummary?.reviewCount || 0);
           return <article key={item.id} className={`rounded-2xl border p-2 transition ${selected ? "border-[#e90068] bg-[#fff7fb] shadow-[0_2px_10px_rgba(233,0,104,.08)]" : "border-[#f0e6ec] hover:border-pink-300"}`}>
-            <button type="button" onClick={() => selectProductForTryOn(item)} className="flex w-full gap-2.5 text-left">
-              <span className="relative h-[86px] w-[86px] shrink-0 overflow-hidden rounded-xl bg-[#fff0f6]">{productImage(item) && <img src={productImage(item)} alt={item.name} loading="lazy" className="h-full w-full object-cover"/>}{selected && <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-gradient-to-r from-[#f74c9b] to-[#e90068] text-white"><Check size={13}/></span>}</span>
+            <button type="button" aria-pressed={selected} aria-label={`Select ${item.name} for try-on`} onClick={() => selectProductForTryOn(item)} className="flex w-full cursor-pointer gap-2.5 text-left">
+              <span className="relative h-[86px] w-[86px] shrink-0 overflow-hidden rounded-xl bg-[#fff0f6]">{productImage(item) && <img src={productImage(item)} alt={item.name} loading="lazy" className="h-full w-full object-cover"/>}</span>
               <span className="min-w-0 flex-1 self-center"><b className="line-clamp-2 text-xs leading-4">{item.name}</b>{reviews > 0 && <span className="mt-1 flex items-center gap-1 text-[10px] text-slate-500"><Star size={12} className="fill-amber-400 text-amber-400"/>{rating.toFixed(1)} ({reviews})</span>}<span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5"><strong className="text-sm text-[#c90061]">{money(price)}</strong>{Number(item.price) > price && <><del className="text-[10px] text-slate-400">{money(item.price)}</del><em className="rounded-full bg-[#ffe2ef] px-1.5 py-0.5 text-[9px] font-bold not-italic text-[#c90061]">{Math.round((1-price/Number(item.price))*100)}% OFF</em></>}</span><span className="mt-1 block text-[10px] text-emerald-700">In stock</span></span>
             </button>
-            <button type="button" onClick={() => selectProductForTryOn(item)} className="mt-2 inline-flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-2 text-[10px] font-extrabold text-white"><Sparkles size={13}/>{selected ? "Selected for Try-On" : "Try On This Item"}</button>
+            <button type="button" onClick={() => selectProductForTryOn(item)} disabled={!isEligible(item)} title={!isEligible(item) ? "This product needs a supported jewelry category and a product image before try-on." : undefined} className={`mt-2 inline-flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg px-2 text-[10px] font-extrabold text-white ${selected ? "bg-gradient-to-r from-[#f74c9b] to-[#e90068]" : isEligible(item) ? "cursor-pointer bg-[#94a3b8] transition-colors hover:bg-[#8292a7]" : "cursor-not-allowed bg-[#94a3b8]"}`}><Sparkles size={13}/>{isEligible(item) ? "Try On This Item" : "Try-On Not Ready"}</button>
           </article>;
         })}</div>
         {selectedFromList.isFetching && <div className="grid min-h-24 place-items-center text-sm text-slate-500"><LoaderCircle size={19} className="animate-spin text-[#e90068]"/></div>}
-        {!selectedFromList.isFetching && displayedProducts.length === 0 && <div className="rounded-xl bg-[#fff6fa] p-5 text-center"><Search size={21} className="mx-auto text-[#c90061]"/><p className="mt-2 text-xs font-bold">No eligible products found</p><p className="mt-1 text-[10px] leading-4 text-slate-500">Only active jewelry products with an approved try-on reference are shown.</p></div>}
+        {!selectedFromList.isFetching && displayedProducts.length === 0 && <div className="rounded-xl bg-[#fff6fa] p-5 text-center"><Search size={21} className="mx-auto text-[#c90061]"/><p className="mt-2 text-xs font-bold">No products found</p><p className="mt-1 text-[10px] leading-4 text-slate-500">No in-stock jewelry matches these filters.</p></div>}
         {(selectedFromList.currentData?.meta?.totalPages || 1) > page && <button type="button" onClick={() => setPage((value) => value + 1)} className="mt-3 w-full rounded-xl border border-[#e90068] py-2.5 text-xs font-bold text-[#c90061]">Load more products</button>}
       </aside>
     </div>
@@ -392,7 +494,7 @@ export default function AiTryOnStudio() {
       {displayedProducts.filter((item) => item.id !== selectedProduct?.id && item.id !== currentPreview?.product.id).slice(0, 3).map((item) => <article key={`match-${item.id}`} className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#f2e1ea] bg-white p-2.5"><img src={productImage(item)} alt={item.name} className="h-[72px] w-[72px] shrink-0 rounded-xl bg-[#fff0f6] object-cover"/><div className="min-w-0 flex-1"><h3 className="line-clamp-2 text-xs font-bold">{item.name}</h3><p className="mt-1 text-sm font-extrabold text-[#c90061]">{money(item.salePrice ?? item.price)}</p></div><button type="button" onClick={() => addItem(item)} className="rounded-lg bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-3 py-2 text-xs font-bold text-white">Add</button></article>)}
     </section>
 
-    <div className="sticky bottom-0 z-20 border-t border-pink-100 bg-white/95 p-3 shadow-[0_-6px_18px_rgba(40,20,35,.06)] backdrop-blur sm:hidden"><div className="mx-auto flex max-w-xl gap-2"><button type="button" onClick={() => uploadRef.current?.click()} className="flex-1 rounded-xl border border-[#e90068] px-3 py-3 text-xs font-extrabold text-[#c90061]">{photo ? "Change Photo" : "Upload Photo"}</button><button type="button" onClick={() => void generateLook()} disabled={!photo || !consent || !user || processing || !selectedProduct || (variants.length > 0 && !selectedVariant) || !assetCoversVariant(selectedProduct, selectedVariant?.id)} className="flex-[1.35] rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-3 py-3 text-xs font-extrabold text-white disabled:opacity-45">{processing ? "Creating preview…" : "Generate My Look"}</button></div></div>
+    <div className="sticky bottom-0 z-20 border-t border-pink-100 bg-white/95 p-3 shadow-[0_-6px_18px_rgba(40,20,35,.06)] backdrop-blur sm:hidden"><div className="mx-auto flex max-w-xl gap-2"><button type="button" onClick={() => uploadRef.current?.click()} className="flex-1 rounded-xl border border-[#e90068] px-3 py-3 text-xs font-extrabold text-[#c90061]">{photo ? "Change Photo" : "Upload Photo"}</button><button type="button" onClick={() => void generateLook()} disabled={!photo || !consent || processing || !selectedProduct || (variants.length > 0 && !selectedVariant) || !assetCoversVariant(selectedProduct, selectedVariant?.id)} className="flex-[1.35] rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] px-3 py-3 text-xs font-extrabold text-white disabled:opacity-45">{processing ? "Creating preview…" : "Generate My Look"}</button></div></div>
 
     {howItWorksOpen && <div className="fixed inset-0 z-[70] grid place-items-center bg-[#171827]/55 p-4" onMouseDown={(event) => { if (event.currentTarget === event.target) setHowItWorksOpen(false); }}><section role="dialog" aria-modal="true" aria-labelledby="tryon-help-title" className="w-full max-w-lg rounded-3xl border border-pink-100 bg-white p-6 shadow-2xl"><div className="flex items-start justify-between"><div><span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#fff0f6] text-[#e90068]"><Sparkles size={21}/></span><h2 id="tryon-help-title" className="mt-3 text-xl font-extrabold">How AI Try-On works</h2></div><button type="button" onClick={() => setHowItWorksOpen(false)} aria-label="Close" className="rounded-full p-2 hover:bg-pink-50"><X size={18}/></button></div><ol className="mt-4 space-y-3 text-sm text-slate-600"><li><b className="text-[#192638]">1. Choose a clear photo.</b> We accept JPEG or PNG up to 10 MB and retain its original resolution; camera capture is available on supported devices.</li><li><b className="text-[#192638]">2. Select an approved product and variation.</b> The product reference is reviewed by the store.</li><li><b className="text-[#192638]">3. Give consent and generate.</b> The image is sent securely to the configured AI provider and shown as an AI preview.</li></ol><p className="mt-4 rounded-xl bg-[#fff4f8] p-3 text-xs leading-5 text-slate-600">Your original photo is deleted after processing. AI previews are illustrative; actual color, size, appearance, and fit may vary.</p><button type="button" onClick={() => setHowItWorksOpen(false)} className="mt-4 w-full rounded-xl bg-gradient-to-r from-[#f74c9b] to-[#e90068] py-3 text-sm font-extrabold text-white">Got it</button></section></div>}
     {compareOpen && <div className="fixed inset-0 z-[75] grid place-items-center bg-[#171827]/70 p-3 sm:p-6" onMouseDown={(event) => { if (event.currentTarget === event.target) setCompareOpen(false); }}><section role="dialog" aria-modal="true" aria-labelledby="compare-looks-title" className="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl sm:p-6"><div className="flex items-start justify-between gap-3"><div><h2 id="compare-looks-title" className="text-xl font-extrabold">Compare your AI looks</h2><p className="mt-1 text-xs text-slate-500">Compare {compareResultIds.length} generated product previews.</p></div><button type="button" onClick={() => setCompareOpen(false)} aria-label="Close comparison" className="rounded-full p-2 hover:bg-pink-50"><X size={19}/></button></div><div className={`mt-4 grid gap-3 ${compareResultIds.length === 2 ? "md:grid-cols-2" : compareResultIds.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2 xl:grid-cols-4"}`}>{compareResultIds.map((id) => { const result = results.find((item) => item.id === id); if (!result) return null; return <article key={id} className="overflow-hidden rounded-2xl border border-pink-100"><div className="grid grid-cols-2"><img src={result.originalUrl} alt="Original photo" className="aspect-[.75] h-full w-full bg-pink-50 object-contain"/><img src={result.previewUrl} alt={`AI preview for ${result.product.name}`} className="aspect-[.75] h-full w-full bg-pink-50 object-contain"/></div><div className="p-3"><h3 className="line-clamp-1 text-sm font-bold">{result.product.name}</h3><p className="mt-1 text-xs text-slate-500">{result.product.variants.find((variant) => variant.id === result.variantId)?.variantName || "Selected item"}</p></div></article>; })}</div></section></div>}

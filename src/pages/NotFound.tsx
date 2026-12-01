@@ -1,24 +1,21 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Home, ShoppingBag } from "lucide-react";
+import { Clock3, Home, ShoppingBag } from "lucide-react";
 
 const NotFound: React.FC = () => {
   return (
     <div className="min-h-[80vh] bg-[#fdfbf9] dark:bg-[#090D14] flex items-center justify-center px-4 sm:px-6 py-16 transition-colors duration-300">
       <div className="max-w-md w-full text-center">
-        {/* Glow & 404 Visual */}
-        <div className="relative inline-flex items-center justify-center mb-6">
-          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-pink-500/20 to-pink-700/20 blur-2xl transform scale-150 pointer-events-none" />
-          <span className="text-8xl sm:text-9xl font-bold font-['Faustina'] tracking-tighter bg-gradient-to-r from-pink-900 via-pink-700 to-pink-500 bg-clip-text text-transparent dark:from-pink-300 dark:via-pink-500 dark:to-pink-400 drop-shadow-sm">
-            404
-          </span>
+        <div className="relative mx-auto mb-6 grid h-24 w-24 place-items-center rounded-full bg-pink-50 text-pink-800 dark:bg-pink-950/40 dark:text-pink-300">
+          <div className="absolute inset-0 rounded-full bg-pink-500/10 blur-xl" />
+          <Clock3 className="relative h-12 w-12" strokeWidth={1.8} />
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold font-['Faustina'] text-gray-900 dark:text-white mb-3">
-          Page Not Found
+        <h1 className="text-3xl sm:text-4xl font-bold font-['Faustina'] text-gray-900 dark:text-white mb-3">
+          Coming Soon
         </h1>
         <p className="text-sm text-gray-600 dark:text-gray-300 mb-8 leading-relaxed">
-          The page you are looking for might have been removed, had its name changed, or is temporarily unavailable. Let's get you back to beauty.
+          This page is being prepared. We're working on it and will make it available soon.
         </p>
 
         {/* Action Buttons */}

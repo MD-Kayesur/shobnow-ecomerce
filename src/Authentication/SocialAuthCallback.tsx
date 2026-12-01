@@ -30,7 +30,16 @@ const SocialAuthCallback = () => {
           role: String(data.user.role).toLowerCase() === "admin" ? "admin" as const : "user" as const,
         };
         dispatch(setUser({ user, token: data.accessToken }));
-        navigate(user.role === "admin" ? "/admin-dashboard" : "/user-dashboard", { replace: true });
+        let destination = user.role === "admin" ? "/admin-dashboard" : "/user-dashboard";
+        let state: unknown;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem("shopnow_auth_return") || "null") as { path?: string; checkoutState?: unknown } | null;
+          if (saved?.path === "/checkout") {
+            destination = saved.path;
+            state = saved.checkoutState;
+          } else sessionStorage.removeItem("shopnow_auth_return");
+        } catch { sessionStorage.removeItem("shopnow_auth_return"); }
+        navigate(destination, { state, replace: true });
       })
       .catch(() => {
         toast.error("Social sign-in could not be completed. Please try again.");

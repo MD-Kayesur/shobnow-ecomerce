@@ -8,6 +8,7 @@ import {
   RegisterResponse,
   ResendOtpRequest,
   ResetPasswordRequest,
+  ChangePasswordRequest,
   VerifyOtpRequest,
   VerifyOtpResponse,
   SessionResponse,
@@ -67,6 +68,17 @@ export const authApi = baseApi.injectEndpoints({
         body,
       }),
     }),
+    getMyProfile: builder.query<{ success: boolean; data: { id: string; name: string | null; email: string | null; avatar: string | null; phoneNumber: string | null; role: string; status: string; createdAt: string } }, void>({
+      query: () => "/auth/me",
+      providesTags: ["User"],
+    }),
+    changePassword: builder.mutation<OtpActionResponse, ChangePasswordRequest>({
+      query: (body) => ({
+        url: "/auth/change-password",
+        method: "POST",
+        body,
+      }),
+    }),
   }),
 });
 
@@ -80,4 +92,6 @@ export const {
   useResetPasswordMutation,
   useResendOtpMutation,
   useVerifyOtpMutation,
+  useGetMyProfileQuery,
+  useChangePasswordMutation,
 } = authApi;

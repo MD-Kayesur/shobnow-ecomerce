@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
+import PrivateRoute from "./PrivateRoute";
 import App from "../App";
 import NotFound from "../pages/NotFound";
 import Home from "../pages/Home";
@@ -220,7 +221,7 @@ const routes = createBrowserRouter([
   /* User Dashboard */
   {
     path: "/user-dashboard",
-    element: <UserLayout />,
+    element: <PrivateRoute><UserLayout /></PrivateRoute>,
     children: [
       { index: true, element: <UserDashboardPage /> },
       { path: "dashboard", element: <UserDashboardPage /> },

@@ -1,24 +1,39 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Star, BadgeCheck, Quote, Sparkles } from "lucide-react";
 import { useGetFooterBannersQuery } from "@/redux/features/banner/bannerApi";
-import { useGetRecentReviewsQuery, StoreReview } from "@/redux/features/storefront/storefrontApi";
+import { useGetRecentProductReviewsQuery } from "@/redux/features/storefront/storefrontApi";
 import { getImageUrl } from "@/utils/imageUrl";
 
 export const CustomerReviewsSection: React.FC = () => {
   const { data: footerRes, isLoading: isFooterLoading } = useGetFooterBannersQuery();
   const footerBanners = footerRes?.data || [];
 
-  const { data: reviewsRes, isLoading: isReviewsLoading } = useGetRecentReviewsQuery();
-  const reviews: StoreReview[] = reviewsRes?.data || [];
+  const { data: reviewsRes, isLoading: isReviewsLoading } = useGetRecentProductReviewsQuery();
+  const reviews = reviewsRes?.data || [];
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [activePage, setActivePage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(reviews.length / 4));
 
   const scroll = (direction: "left" | "right") => {
     if (scrollRef.current) {
-      const scrollAmount = direction === "left" ? -360 : 360;
+      const firstCard = scrollRef.current.querySelector<HTMLElement>("article");
+      const scrollAmount = (firstCard?.offsetWidth ?? 320) + 16;
+      if (direction === "left") {
+        scrollRef.current.scrollBy({ left: -scrollAmount, behavior: "smooth" });
+        return;
+      }
       scrollRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
+  };
+
+  const goToPage = (page: number) => {
+    const track = scrollRef.current;
+    if (!track) return;
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    track.scrollTo({ left: pageCount <= 1 ? 0 : (maxScroll * page) / (pageCount - 1), behavior: "smooth" });
+    setActivePage(page);
   };
 
   // Helper to format review date
@@ -95,13 +110,18 @@ export const CustomerReviewsSection: React.FC = () => {
         ) : reviews.length > 0 ? (
           <div
             ref={scrollRef}
+            onScroll={(event) => {
+              const { scrollLeft, scrollWidth, clientWidth } = event.currentTarget;
+              const maxScroll = scrollWidth - clientWidth;
+              setActivePage(maxScroll <= 0 || pageCount <= 1 ? 0 : Math.round((scrollLeft / maxScroll) * (pageCount - 1)));
+            }}
             className="flex gap-4 sm:gap-6 overflow-x-auto scroll-smooth py-2 px-1 scrollbar-none snap-x"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
             {reviews.map((review) => (
               <article
                 key={review.id}
-                className="snap-start shrink-0 w-[300px] sm:w-[360px] md:w-[390px] rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#121824] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
+                className="snap-start shrink-0 w-[calc(100vw-44px)] max-w-[300px] sm:w-[360px] sm:max-w-none md:w-[390px] rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-[#FAFAFA] dark:bg-[#121824] p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   {/* Top: Star rating & Date */}
@@ -150,9 +170,13 @@ export const CustomerReviewsSection: React.FC = () => {
                 <div className="mt-5 pt-4 border-t border-gray-200/70 dark:border-gray-800/80">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#C9005B] to-[#7B0037] text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                        {getInitials(review.user?.name)}
-                      </div>
+                      {review.user?.avatar ? (
+                        <img src={getImageUrl(review.user.avatar)} alt="" className="h-9 w-9 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#C9005B] to-[#7B0037] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                          {getInitials(review.user?.name)}
+                        </div>
+                      )}
                       <div>
                         <div className="text-xs font-semibold text-gray-900 dark:text-white">
                           {review.user?.name || "Verified Customer"}
@@ -194,6 +218,21 @@ export const CustomerReviewsSection: React.FC = () => {
             <p className="text-gray-400 dark:text-gray-500 font-inter text-sm font-medium">
               No customer reviews available yet
             </p>
+          </div>
+        )}
+
+        {!isReviewsLoading && reviews.length > 4 && (
+          <div className="mt-6 flex items-center justify-center gap-2.5" aria-label="Review carousel pages">
+            {Array.from({ length: pageCount }, (_, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => goToPage(index)}
+                aria-label={`Show review page ${index + 1}`}
+                aria-current={activePage === index ? "true" : undefined}
+                className={`h-2.5 rounded-full transition-all duration-300 ${activePage === index ? "w-3.5 bg-[#c9005b]" : "w-2.5 bg-[#f8c9dc] hover:bg-[#ed8eb5]"}`}
+              />
+            ))}
           </div>
         )}
 

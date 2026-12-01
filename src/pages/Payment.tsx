@@ -29,7 +29,7 @@ import {
 } from "@/redux/features/cart/cartSlice";
 import type { CartItem } from "@/redux/features/cart/cartSlice";
 import { toast } from "sonner";
-import { SavedAddress, useCreateOrderMutation, useGetDeliveryConfigQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useValidateCouponMutation } from "@/redux/features/storefront/storefrontApi";
+import { type SavedAddress, type StorePaymentMethod, useCreateOrderMutation, useGetDeliveryConfigQuery, useGetPaymentMethodsQuery, useGetSavedAddressesQuery, useSaveSavedAddressMutation, useValidateCouponMutation } from "@/redux/features/storefront/storefrontApi";
 import checkoutBeautyCluster from "@/assets/banners/checkout-beauty-cluster.png";
 import orderConfirmationIllustration from "@/assets/orders/order-confirmation-illustration.png";
 
@@ -54,6 +54,7 @@ export const Payment: React.FC = () => {
   const appliedCode = buyNowItem ? buyNowCouponCode : cartAppliedCode;
   const user = useAppSelector((state) => state.auth.user);
   const { data: deliveryResponse } = useGetDeliveryConfigQuery();
+  const { data: paymentMethodsResponse } = useGetPaymentMethodsQuery();
   const [createOrder] = useCreateOrderMutation();
   const { data: savedAddressResponse, isLoading: isLoadingSavedAddresses } = useGetSavedAddressesQuery(undefined, { skip: !user });
   const [saveSavedAddress] = useSaveSavedAddressMutation();
@@ -62,7 +63,7 @@ export const Payment: React.FC = () => {
   const [selectedAddress, setSelectedAddress] = useState("new");
   const [saveAddress, setSaveAddress] = useState(true);
   const legacyMigrationDone = useRef(false);
-  const [paymentChoice, setPaymentChoice] = useState<"cod" | "wallet" | "phone">("cod");
+  const [paymentChoice, setPaymentChoice] = useState<StorePaymentMethod["method"]>("CALL_CONFIRMATION");
   const [couponInput, setCouponInput] = useState("");
   const [couponError, setCouponError] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
@@ -135,6 +136,15 @@ export const Payment: React.FC = () => {
   const grandTotal = Math.max(0, subtotal - discount + shippingFee);
 
   useEffect(() => {
+    if (!user) {
+      if (appliedCode) {
+        setCouponInput(appliedCode);
+        if (buyNowItem) setBuyNowDiscount(0);
+        else dispatch(removeDiscount());
+        setCouponError("Sign in to apply this coupon.");
+      }
+      return;
+    }
     if (!appliedCode || subtotal <= 0) return;
     void validateCoupon({ code: appliedCode, subtotal }).unwrap().then((result) => {
       if (buyNowItem) setBuyNowDiscount(result.data.discountAmount);
@@ -144,12 +154,33 @@ export const Payment: React.FC = () => {
       else dispatch(removeDiscount());
       setCouponError("This coupon is no longer valid for your order.");
     });
-  }, [appliedCode, subtotal, validateCoupon, dispatch, buyNowItem]);
+  }, [appliedCode, subtotal, validateCoupon, dispatch, buyNowItem, user]);
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const pending = JSON.parse(sessionStorage.getItem("shopnow_auth_return") || "null") as { path?: string; couponCode?: string } | null;
+      if (pending?.path === "/checkout" && pending.couponCode) {
+        setCouponInput(pending.couponCode);
+        sessionStorage.removeItem("shopnow_auth_return");
+      }
+    } catch { sessionStorage.removeItem("shopnow_auth_return"); }
+  }, [user]);
 
   const handleApplyCoupon = async (event: React.FormEvent) => {
     event.preventDefault();
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
+    if (!user) {
+      sessionStorage.setItem("shopnow_auth_return", JSON.stringify({
+        path: "/checkout",
+        checkoutState: location.state,
+        couponCode: code,
+      }));
+      navigate("/login", { state: { authReason: "coupon" } });
+      toast.info("Sign in or register to use a coupon. Your checkout will be saved.");
+      return;
+    }
     try {
       const result = await validateCoupon({ code, subtotal }).unwrap();
       if (buyNowItem) {
@@ -209,7 +240,7 @@ export const Payment: React.FC = () => {
         recipientName: formData.fullName.trim(), recipientPhone: formData.phone.trim(), recipientEmail: formData.email.trim() || undefined,
         addressLine: orderAddress, city: orderCity, area: deliveryArea, customerNote: formData.orderNote.trim() || undefined,
         couponCode: appliedCode || undefined,
-        paymentMethod: "CALL_CONFIRMATION",
+        paymentMethod: paymentChoice,
       }).unwrap();
       const orderId = response.data.orderNumber;
       setGeneratedOrderId(orderId);
@@ -440,15 +471,14 @@ export const Payment: React.FC = () => {
                   <div><h2 className="text-xl font-extrabold text-[#151d33]">Payment Method</h2><p className="mt-0.5 text-sm text-slate-500">Choose your preferred payment method.</p></div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {[
-                    { id: "cod", title: "Cash on Delivery", subtitle: "Pay in cash when you receive your order.", icon: <Truck size={24}/>, tag: "Popular" },
-                    { id: "wallet", title: "bKash or Nagad", subtitle: "Our team will call and confirm payment details.", icon: <CreditCard size={24}/>, tag: "bKash / Nagad" },
-                    { id: "phone", title: "Confirm by Phone", subtitle: "No payment needed now. We will call to confirm your order.", icon: <Phone size={24}/>, tag: "Call first" },
-                  ].map((option) => {
-                    const selected = paymentChoice === option.id;
-                    return <button key={option.id} type="button" onClick={() => setPaymentChoice(option.id as typeof paymentChoice)} aria-pressed={selected} className={`relative flex min-h-[112px] items-start gap-3 rounded-2xl border p-4 text-left transition-all ${selected ? "border-[#ed2b83] bg-[#fff3f9] shadow-[0_5px_18px_rgba(237,43,131,0.10)] ring-1 ring-[#ed2b83]/15" : "border-[#e9e8ee] bg-white hover:border-pink-200 hover:bg-[#fffafd]"}`}>
+                  {(paymentMethodsResponse?.data ?? [{ method: "CALL_CONFIRMATION" as const, methodName: "Phone confirmation", destination: null }]).map((option) => {
+                    const selected = paymentChoice === option.method;
+                    const title = option.method === "CALL_CONFIRMATION" ? "Confirm by Phone" : option.method === "BANK_TRANSFER" ? "Bank Transfer" : option.method;
+                    const subtitle = option.method === "CALL_CONFIRMATION" ? "No payment is needed now. Our team will call to confirm the order." : "Payment instructions will be provided after you place the order.";
+                    const icon = option.method === "CALL_CONFIRMATION" ? <Phone size={24}/> : option.method === "BANK_TRANSFER" ? <Building2 size={24}/> : <CreditCard size={24}/>;
+                    return <button key={option.method} type="button" onClick={() => setPaymentChoice(option.method)} aria-pressed={selected} className={`relative flex min-h-[112px] items-start gap-3 rounded-2xl border p-4 text-left transition-all ${selected ? "border-[#ed2b83] bg-[#fff3f9] shadow-[0_5px_18px_rgba(237,43,131,0.10)] ring-1 ring-[#ed2b83]/15" : "border-[#e9e8ee] bg-white hover:border-pink-200 hover:bg-[#fffafd]"}`}>
                       <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${selected ? "border-[#ec2680]" : "border-slate-300"}`}>{selected && <span className="h-2.5 w-2.5 rounded-full bg-[#ec2680]"/>}</span>
-                      <span className="min-w-0"><span className="flex items-center gap-2 text-[#d41465]"><span>{option.icon}</span><strong className="text-[13px] leading-tight text-[#161d32]">{option.title}</strong></span><span className="mt-2 block text-[11px] leading-snug text-slate-500">{option.subtitle}</span><span className="mt-2 inline-flex rounded-full bg-[#ffe5f2] px-2 py-0.5 text-[9px] font-bold text-[#a6114e]">{option.tag}</span></span>
+                      <span className="min-w-0"><span className="flex items-center gap-2 text-[#d41465]"><span>{icon}</span><strong className="text-[13px] leading-tight text-[#161d32]">{title}</strong></span><span className="mt-2 block text-[11px] leading-snug text-slate-500">{subtitle}</span><span className="mt-2 inline-flex rounded-full bg-[#ffe5f2] px-2 py-0.5 text-[9px] font-bold text-[#a6114e]">{option.methodName}</span></span>
                     </button>;
                   })}
                 </div>
